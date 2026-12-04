@@ -4,40 +4,18 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:match3/domain/models/user_progress.dart';
 import 'package:match3/ui/core/theme/app_theme_skin.dart';
 import 'package:match3/ui/core/utils/haptic_service.dart';
-import 'package:match3/ui/core/widgets/tangible_button.dart';
+import 'package:match3/ui/core/widgets/minimal_icon_button.dart';
 import 'package:match3/ui/features/settings/widgets/custom_emoji_picker.dart';
 import 'package:match3/ui/providers.dart';
 
 class SettingsView extends ConsumerWidget {
   const SettingsView({super.key});
 
-  Widget _backButton(BuildContext context, AppThemeSkin theme) {
-    return GestureDetector(
-      onTap: () {
-        HapticService.mediumImpact();
-        Navigator.pop(context);
-      },
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: theme.cardBg,
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: theme.shadowColor,
-              offset: const Offset(0, 4),
-              blurRadius: 6,
-            ),
-          ],
-          border: Border.all(color: theme.cardBorder, width: 1.5),
-        ),
-        child: Icon(
-          Icons.arrow_back_ios_new_rounded,
-          size: 18,
-          color: theme.textPrimary,
-        ),
-      ),
-    );
+  Future<void> _launchUrl(String urlString) async {
+    final uri = Uri.parse(urlString);
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      throw Exception('Could not launch $uri');
+    }
   }
 
   void _showCustomEmojiPickerSheet(
@@ -49,20 +27,17 @@ class SettingsView extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (sheetContext) {
-        return CustomEmojiPickerSheet(
-          initialEmojis: currentCustom,
-          onSave: (newEmojis) {
-            ref.read(progressRepositoryProvider).setCustomEmojis(newEmojis);
-          },
-        );
-      },
+      builder: (_) => CustomEmojiPickerSheet(
+        initialEmojis: currentCustom,
+        onSave: (newEmojis) {
+          ref.read(progressRepositoryProvider).setCustomEmojis(newEmojis);
+        },
+      ),
     );
   }
 
   void _showSingleEmojiPickerSheet(
     BuildContext context,
-    WidgetRef ref,
     String title,
     String currentEmoji,
     ValueChanged<String> onSave,
@@ -71,50 +46,81 @@ class SettingsView extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (sheetContext) {
-        return SingleEmojiPickerSheet(
-          title: title,
-          initialEmoji: currentEmoji,
-          onSave: onSave,
-        );
-      },
+      builder: (_) => SingleEmojiPickerSheet(
+        title: title,
+        initialEmoji: currentEmoji,
+        onSave: onSave,
+      ),
     );
   }
 
-  Widget _themeOptionButton({
+  Widget _sectionLabel(String title, AppThemeSkin theme) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, top: 20, bottom: 8),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: theme.textSecondary,
+          letterSpacing: 0.6,
+        ),
+      ),
+    );
+  }
+
+  Widget _groupCard({
+    required AppThemeSkin theme,
+    required List<Widget> children,
+  }) {
+    final items = <Widget>[];
+    for (int i = 0; i < children.length; i++) {
+      items.add(children[i]);
+      if (i < children.length - 1) {
+        items.add(Divider(height: 1, thickness: 1, color: theme.border));
+      }
+    }
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: theme.border, width: 1),
+      ),
+      child: Column(children: items),
+    );
+  }
+
+  Widget _themeOption({
     required WidgetRef ref,
     required String id,
     required String label,
     required bool isSelected,
     required AppThemeSkin theme,
   }) {
-    final activeColor = theme.primaryAccent;
-    final activeTextColor = activeColor.computeLuminance() > 0.5
-        ? Colors.black
+    final activeTextColor = theme.primaryAccent.computeLuminance() > 0.5
+        ? const Color(0xFF111113)
         : Colors.white;
 
     return Expanded(
       child: GestureDetector(
         onTap: () {
-          HapticService.mediumImpact();
+          HapticService.lightImpact();
           ref.read(progressRepositoryProvider).setThemeId(id);
         },
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          duration: const Duration(milliseconds: 140),
+          padding: const EdgeInsets.symmetric(vertical: 9),
           decoration: BoxDecoration(
-            color: isSelected ? activeColor : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
+            color: isSelected ? theme.primaryAccent : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
           ),
           alignment: Alignment.center,
           child: Text(
             label,
             style: TextStyle(
-              fontFamily: 'BebasNeue',
-              fontSize: 16,
-              fontWeight: FontWeight.w900,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
               color: isSelected ? activeTextColor : theme.textSecondary,
-              letterSpacing: 1.0,
             ),
           ),
         ),
@@ -122,34 +128,21 @@ class SettingsView extends ConsumerWidget {
     );
   }
 
-  Widget _emojiPresetTile({
+  Widget _emojiPresetRow({
     required String title,
     required List<String> emojis,
     required bool isSelected,
     required AppThemeSkin theme,
     required VoidCallback onTap,
-    Widget? trailingAction,
+    Widget? trailing,
   }) {
-    return GestureDetector(
+    return InkWell(
       onTap: () {
         HapticService.lightImpact();
         onTap();
       },
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? theme.primaryAccent.withValues(alpha: 0.12)
-              : theme.cardBg.withValues(alpha: 0.5),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isSelected
-                ? theme.primaryAccent
-                : theme.cardBorder.withValues(alpha: 0.5),
-            width: isSelected ? 1.5 : 1.0,
-          ),
-        ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
           children: [
             Expanded(
@@ -159,32 +152,29 @@ class SettingsView extends ConsumerWidget {
                   Text(
                     title,
                     style: TextStyle(
-                      fontFamily: 'BebasNeue',
-                      fontSize: 16,
-                      color: isSelected
-                          ? theme.primaryAccent
-                          : theme.textPrimary,
-                      letterSpacing: 1.1,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: theme.textPrimary,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
                   Text(
                     emojis.take(6).join(' '),
-                    style: const TextStyle(fontSize: 18),
+                    style: const TextStyle(fontSize: 17),
                   ),
                 ],
               ),
             ),
-            ?trailingAction,
+            ?trailing,
             const SizedBox(width: 8),
             Icon(
               isSelected
                   ? Icons.check_circle_rounded
                   : Icons.radio_button_unchecked_rounded,
+              size: 19,
               color: isSelected
-                  ? theme.primaryAccent
-                  : theme.textSecondary.withValues(alpha: 0.5),
-              size: 20,
+                  ? theme.accent
+                  : theme.textSecondary.withValues(alpha: 0.45),
             ),
           ],
         ),
@@ -192,34 +182,69 @@ class SettingsView extends ConsumerWidget {
     );
   }
 
-  Widget _sectionHeader({
+  Widget _specialPieceRow({
     required String title,
-    required IconData icon,
+    required String subtitle,
+    required String emoji,
     required AppThemeSkin theme,
+    required VoidCallback onTap,
   }) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 14, bottom: 10),
-      child: Row(
-        children: [
-          Icon(icon, color: theme.primaryAccent, size: 20),
-          const SizedBox(width: 8),
-          Text(
-            title,
-            style: TextStyle(
-              fontFamily: 'BebasNeue',
-              fontSize: 20,
-              fontWeight: FontWeight.w900,
-              color: theme.textPrimary,
-              letterSpacing: 1.3,
+    return InkWell(
+      onTap: () {
+        HapticService.lightImpact();
+        onTap();
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: theme.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: theme.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+            Container(
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: theme.surfaceSubtle,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: theme.border, width: 1),
+              ),
+              child: Text(emoji, style: const TextStyle(fontSize: 18)),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: theme.textSecondary,
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _settingToggleRow({
-    required IconData icon,
+  Widget _toggleRow({
     required String title,
     required String subtitle,
     required bool value,
@@ -227,21 +252,9 @@ class SettingsView extends ConsumerWidget {
     required AppThemeSkin theme,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: theme.surfaceDark.withValues(alpha: 0.6),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: theme.cardBorder.withValues(alpha: 0.4),
-              ),
-            ),
-            child: Icon(icon, color: theme.primaryAccent, size: 20),
-          ),
-          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -249,26 +262,27 @@ class SettingsView extends ConsumerWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontFamily: 'BebasNeue',
-                    fontSize: 17,
-                    fontWeight: FontWeight.w900,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
                     color: theme.textPrimary,
-                    letterSpacing: 1.1,
                   ),
                 ),
+                const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: TextStyle(fontSize: 12, color: theme.textSecondary),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: theme.textSecondary,
+                  ),
                 ),
               ],
             ),
           ),
-          Switch(
+          const SizedBox(width: 12),
+          Switch.adaptive(
             value: value,
-            activeThumbColor: theme.primaryAccent,
-            activeTrackColor: theme.primaryAccent.withValues(alpha: 0.4),
-            inactiveThumbColor: theme.textSecondary,
-            inactiveTrackColor: theme.surfaceDark,
+            activeTrackColor: theme.accent,
+            activeThumbColor: Colors.white,
             onChanged: onChanged,
           ),
         ],
@@ -276,376 +290,294 @@ class SettingsView extends ConsumerWidget {
     );
   }
 
+  Widget _linkRow({
+    required String title,
+    required IconData icon,
+    required AppThemeSkin theme,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: theme.textSecondary),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: theme.textPrimary,
+                ),
+              ),
+            ),
+            Icon(
+              Icons.open_in_new_rounded,
+              size: 16,
+              color: theme.textSecondary,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final homeState = ref.watch(homeViewModelProvider);
+    final progressRepo = ref.watch(progressRepositoryProvider);
+    final progress = progressRepo.cachedProgress;
     final theme = ref.watch(activeThemeSkinProvider);
-    final progressRepo = ref.read(progressRepositoryProvider);
-    final progress = homeState.progress ?? const UserProgress();
-    final hintsEnabled = progress.hintsEnabled;
-    final hapticsEnabled = progress.hapticsEnabled;
-    final audioEnabled = progress.audioEnabled;
-    final twistLimiterEnabled = progress.twistLimiterEnabled;
-    final disableTimedChallenges = progress.disableTimedChallenges;
-    final skipLevelEnabled = progress.skipLevelEnabled;
-    final confettiCelebrationEnabled = progress.confettiCelebrationEnabled;
-    final crateEmoji = progress.crateEmoji;
-    final colorBombEmoji = progress.colorBombEmoji;
     final currentPreset = progress.emojiPreset;
-    final customEmojis = progress.customEmojis;
-    final currentThemeId = progress.themeId;
 
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: const Alignment(0, -0.2),
-            radius: 1.3,
-            colors: [
-              theme.bgGradientStart,
-              theme.bgGradientMiddle,
-              theme.bgGradientEnd,
-            ],
-            stops: const [0.0, 0.65, 1.0],
-          ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                child: Row(
-                  children: [
-                    _backButton(context, theme),
-                    Expanded(
-                      child: Center(
-                        child: Text(
-                          'SETTINGS',
-                          style: TextStyle(
-                            fontFamily: 'BebasNeue',
-                            fontSize: 32,
-                            fontWeight: FontWeight.w900,
-                            color: theme.textPrimary,
-                            letterSpacing: 1.5,
-                            shadows: const [
-                              Shadow(
-                                offset: Offset(0, 2),
-                                blurRadius: 4.0,
-                                color: Colors.black45,
-                              ),
-                            ],
-                          ),
+      backgroundColor: theme.canvas,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              child: Row(
+                children: [
+                  MinimalIconButton(
+                    icon: Icons.arrow_back_ios_new_rounded,
+                    theme: theme,
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: Text(
+                        'Settings',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          color: theme.textPrimary,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 44),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 4,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  const SizedBox(width: 40),
+                ],
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                  _sectionLabel('APPEARANCE', theme),
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: theme.surface,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: theme.border, width: 1),
+                    ),
+                    child: Row(
+                      children: [
+                        _themeOption(
+                          ref: ref,
+                          id: 'dark',
+                          label: 'DARK',
+                          isSelected: progress.themeId == 'dark',
+                          theme: theme,
+                        ),
+                        _themeOption(
+                          ref: ref,
+                          id: 'light',
+                          label: 'LIGHT',
+                          isSelected: progress.themeId == 'light',
+                          theme: theme,
+                        ),
+                        _themeOption(
+                          ref: ref,
+                          id: 'system',
+                          label: 'SYSTEM',
+                          isSelected: progress.themeId == 'system',
+                          theme: theme,
+                        ),
+                      ],
+                    ),
+                  ),
+                  _sectionLabel('TILES', theme),
+                  _groupCard(
+                    theme: theme,
                     children: [
-                      const SizedBox(height: 8),
-                      TangibleButton(
-                        text: 'Become a Backer',
-                        icon: Icons.favorite_rounded,
-                        height: 48,
-                        onPressed: () {
-                          final Uri url = Uri.parse(
-                            'https://ko-fi.com/sidhant947/tiers',
-                          );
-                          launchUrl(
-                            url,
-                            mode: LaunchMode.externalApplication,
-                          ).catchError((_) => false);
-                        },
-                      ),
-                      const SizedBox(height: 6),
-                      Divider(
-                        color: theme.cardBorder.withValues(alpha: 0.4),
-                        height: 24,
-                      ),
-                      _sectionHeader(
-                        title: 'THEME',
-                        icon: Icons.color_lens_rounded,
-                        theme: theme,
-                      ),
-                      Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: theme.cardBg,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: theme.cardBorder,
-                            width: 1.5,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: theme.shadowColor,
-                              offset: const Offset(0, 2),
-                              blurRadius: 4,
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          children: [
-                            _themeOptionButton(
-                              ref: ref,
-                              id: 'dark',
-                              label: 'DARK',
-                              isSelected:
-                                  currentThemeId != 'light' &&
-                                  currentThemeId != 'system',
-                              theme: theme,
-                            ),
-                            _themeOptionButton(
-                              ref: ref,
-                              id: 'light',
-                              label: 'LIGHT',
-                              isSelected: currentThemeId == 'light',
-                              theme: theme,
-                            ),
-                            _themeOptionButton(
-                              ref: ref,
-                              id: 'system',
-                              label: 'SYSTEM',
-                              isSelected: currentThemeId == 'system',
-                              theme: theme,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Divider(
-                        color: theme.cardBorder.withValues(alpha: 0.4),
-                        height: 24,
-                      ),
-                      _sectionHeader(
-                        title: 'EMOJI PIECE SET',
-                        icon: Icons.palette_rounded,
-                        theme: theme,
-                      ),
-                      _emojiPresetTile(
-                        title: 'FRUITS',
+                      _emojiPresetRow(
+                        title: 'Fruits',
                         emojis: UserProgress.presetMap['fruits']!,
                         isSelected: currentPreset == 'fruits',
                         theme: theme,
                         onTap: () => progressRepo.setEmojiPreset('fruits'),
                       ),
-                      _emojiPresetTile(
-                        title: 'ANIMALS',
+                      _emojiPresetRow(
+                        title: 'Animals',
                         emojis: UserProgress.presetMap['animals']!,
                         isSelected: currentPreset == 'animals',
                         theme: theme,
                         onTap: () => progressRepo.setEmojiPreset('animals'),
                       ),
-                      _emojiPresetTile(
-                        title: 'FACES',
+                      _emojiPresetRow(
+                        title: 'Faces',
                         emojis: UserProgress.presetMap['faces']!,
                         isSelected: currentPreset == 'faces',
                         theme: theme,
                         onTap: () => progressRepo.setEmojiPreset('faces'),
                       ),
-                      _emojiPresetTile(
-                        title: 'SYMBOLS',
+                      _emojiPresetRow(
+                        title: 'Symbols',
                         emojis: UserProgress.presetMap['symbols']!,
                         isSelected: currentPreset == 'symbols',
                         theme: theme,
                         onTap: () => progressRepo.setEmojiPreset('symbols'),
                       ),
-                      _emojiPresetTile(
-                        title: 'CUSTOM PALETTE',
-                        emojis: customEmojis,
+                      _emojiPresetRow(
+                        title: 'Custom',
+                        emojis: progress.customEmojis,
                         isSelected: currentPreset == 'custom',
                         theme: theme,
-                        onTap: () {
-                          progressRepo.setEmojiPreset('custom');
-                          _showCustomEmojiPickerSheet(
-                            context,
-                            ref,
-                            customEmojis,
-                          );
-                        },
-                        trailingAction: IconButton(
-                          icon: Icon(
-                            Icons.tune_rounded,
-                            color: theme.primaryAccent,
-                            size: 20,
-                          ),
+                        onTap: () => progressRepo.setEmojiPreset('custom'),
+                        trailing: TextButton(
                           onPressed: () => _showCustomEmojiPickerSheet(
                             context,
                             ref,
-                            customEmojis,
+                            progress.customEmojis,
+                          ),
+                          child: Text(
+                            'Edit',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: theme.accent,
+                            ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      Divider(
-                        color: theme.cardBorder.withValues(alpha: 0.4),
-                        height: 24,
-                      ),
-                      _sectionHeader(
-                        title: 'SPECIAL TILES',
-                        icon: Icons.auto_awesome_rounded,
-                        theme: theme,
-                      ),
-                      _emojiPresetTile(
-                        title: 'STORAGE BOX',
-                        emojis: [crateEmoji],
-                        isSelected: false,
-                        theme: theme,
-                        onTap: () => _showSingleEmojiPickerSheet(
-                          context,
-                          ref,
-                          'STORAGE BOX EMOJI',
-                          crateEmoji,
-                          (emoji) => progressRepo.setCrateEmoji(emoji),
-                        ),
-                        trailingAction: IconButton(
-                          icon: Icon(
-                            Icons.edit_rounded,
-                            color: theme.primaryAccent,
-                            size: 20,
-                          ),
-                          onPressed: () => _showSingleEmojiPickerSheet(
-                            context,
-                            ref,
-                            'STORAGE BOX EMOJI',
-                            crateEmoji,
-                            (emoji) => progressRepo.setCrateEmoji(emoji),
-                          ),
-                        ),
-                      ),
-                      _emojiPresetTile(
-                        title: '5-MATCH CANDY',
-                        emojis: [colorBombEmoji],
-                        isSelected: false,
+                    ],
+                  ),
+                  _sectionLabel('SPECIAL PIECES', theme),
+                  _groupCard(
+                    theme: theme,
+                    children: [
+                      _specialPieceRow(
+                        title: 'Crate Tile',
+                        subtitle: 'Obstacle tile appearance',
+                        emoji: progress.crateEmoji,
                         theme: theme,
                         onTap: () => _showSingleEmojiPickerSheet(
                           context,
-                          ref,
-                          '5-MATCH CANDY EMOJI',
-                          colorBombEmoji,
-                          (emoji) => progressRepo.setColorBombEmoji(emoji),
-                        ),
-                        trailingAction: IconButton(
-                          icon: Icon(
-                            Icons.edit_rounded,
-                            color: theme.primaryAccent,
-                            size: 20,
-                          ),
-                          onPressed: () => _showSingleEmojiPickerSheet(
-                            context,
-                            ref,
-                            '5-MATCH CANDY EMOJI',
-                            colorBombEmoji,
-                            (emoji) => progressRepo.setColorBombEmoji(emoji),
-                          ),
+                          'Crate Tile',
+                          progress.crateEmoji,
+                          progressRepo.setCrateEmoji,
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      Divider(
-                        color: theme.cardBorder.withValues(alpha: 0.4),
-                        height: 24,
-                      ),
-                      _sectionHeader(
-                        title: 'PREFERENCES',
-                        icon: Icons.tune_rounded,
+                      _specialPieceRow(
+                        title: 'Color Bomb',
+                        subtitle: '5-match special piece appearance',
+                        emoji: progress.colorBombEmoji,
                         theme: theme,
+                        onTap: () => _showSingleEmojiPickerSheet(
+                          context,
+                          'Color Bomb',
+                          progress.colorBombEmoji,
+                          progressRepo.setColorBombEmoji,
+                        ),
                       ),
-                      _settingToggleRow(
-                        icon: Icons.lightbulb_outline_rounded,
-                        title: 'SHOW HINTS',
+                    ],
+                  ),
+                  _sectionLabel('PREFERENCES', theme),
+                  _groupCard(
+                    theme: theme,
+                    children: [
+                      _toggleRow(
+                        title: 'Show Hints',
                         subtitle: 'Highlight valid moves after inactivity',
-                        value: hintsEnabled,
+                        value: progress.hintsEnabled,
                         onChanged: (val) {
                           HapticService.lightImpact();
                           progressRepo.setHintsEnabled(val);
                         },
                         theme: theme,
                       ),
-                      _settingToggleRow(
-                        icon: Icons.volume_up_rounded,
-                        title: 'SOUND EFFECTS',
+                      _toggleRow(
+                        title: 'Sound Effects',
                         subtitle: 'Play match and combo sounds',
-                        value: audioEnabled,
+                        value: progress.audioEnabled,
                         onChanged: (val) {
                           HapticService.lightImpact();
                           progressRepo.setAudioEnabled(val);
                         },
                         theme: theme,
                       ),
-                      _settingToggleRow(
-                        icon: Icons.vibration_rounded,
-                        title: 'HAPTIC FEEDBACK',
-                        subtitle: 'Vibrate on buttons, swaps and matches',
-                        value: hapticsEnabled,
+                      _toggleRow(
+                        title: 'Haptic Feedback',
+                        subtitle: 'Vibrate on taps, swaps and matches',
+                        value: progress.hapticsEnabled,
                         onChanged: (val) {
                           if (val) HapticService.lightImpact();
                           progressRepo.setHapticsEnabled(val);
                         },
                         theme: theme,
                       ),
-                      _settingToggleRow(
-                        icon: Icons.rotate_right_rounded,
-                        title: 'TWIST LIMITER',
+                      _toggleRow(
+                        title: 'Twist Limiter',
                         subtitle: 'Revert twist if no match is formed',
-                        value: twistLimiterEnabled,
+                        value: progress.twistLimiterEnabled,
                         onChanged: (val) {
                           if (val) HapticService.lightImpact();
                           progressRepo.setTwistLimiterEnabled(val);
                         },
                         theme: theme,
                       ),
-                      _settingToggleRow(
-                        icon: Icons.timer_off_rounded,
-                        title: 'DISABLE TIMED CHALLENGES',
+                      _toggleRow(
+                        title: 'Disable Timed Challenges',
                         subtitle: 'Remove 60s timer from every 5th level',
-                        value: disableTimedChallenges,
+                        value: progress.disableTimedChallenges,
                         onChanged: (val) {
                           if (val) HapticService.lightImpact();
                           progressRepo.setDisableTimedChallenges(val);
                         },
                         theme: theme,
                       ),
-                      _settingToggleRow(
-                        icon: Icons.skip_next_rounded,
+                      _toggleRow(
                         title: 'ENABLE SKIP LEVEL BUTTON',
-                        subtitle: 'Show skip level button on level fail',
-                        value: skipLevelEnabled,
+                        subtitle: 'Show skip button on level fail',
+                        value: progress.skipLevelEnabled,
                         onChanged: (val) {
                           if (val) HapticService.lightImpact();
                           progressRepo.setSkipLevelEnabled(val);
                         },
                         theme: theme,
                       ),
-                      _settingToggleRow(
-                        icon: Icons.celebration_rounded,
-                        title: 'ENABLE CONFETTI CELEBRATION',
-                        subtitle: 'Show confetti animation on level complete',
-                        value: confettiCelebrationEnabled,
-                        onChanged: (val) {
-                          if (val) HapticService.lightImpact();
-                          progressRepo.setConfettiCelebrationEnabled(val);
-                        },
-                        theme: theme,
-                      ),
-                      const SizedBox(height: 24),
                     ],
                   ),
+                  _sectionLabel('ABOUT', theme),
+                  _groupCard(
+                    theme: theme,
+                    children: [
+                      _linkRow(
+                        title: 'Source on GitHub',
+                        icon: Icons.code_rounded,
+                        theme: theme,
+                        onTap: () =>
+                            _launchUrl('https://github.com/sidhant947/Match3'),
+                      ),
+                      _linkRow(
+                        title: 'Support on Ko-fi',
+                        icon: Icons.favorite_outline_rounded,
+                        theme: theme,
+                        onTap: () => _launchUrl('https://ko-fi.com/sidhant947'),
+                      ),
+                    ],
+                  ),
+                ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

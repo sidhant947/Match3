@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:match3/ui/core/theme/app_theme_skin.dart';
 import 'package:match3/ui/core/utils/haptic_service.dart';
+import 'package:match3/ui/core/widgets/tangible_button.dart';
 import 'package:match3/ui/providers.dart';
 
 class CustomEmojiPickerSheet extends ConsumerStatefulWidget {
@@ -360,280 +362,93 @@ class _CustomEmojiPickerSheetState extends ConsumerState<CustomEmojiPickerSheet>
   @override
   Widget build(BuildContext context) {
     final theme = ref.watch(activeThemeSkinProvider);
-    final isAccentLight = theme.primaryAccent.computeLuminance() > 0.5;
-    final accentBtnTextColor = isAccentLight
-        ? const Color(0xFF1A1A1A)
-        : Colors.white;
-
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.82,
-      decoration: BoxDecoration(
-        color: theme.cardBg,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border(top: BorderSide(color: theme.cardBorder, width: 1.5)),
-      ),
-      child: Column(
-        children: [
-          Container(
-            margin: const EdgeInsets.only(top: 10, bottom: 6),
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: theme.cardBorder,
-              borderRadius: BorderRadius.circular(2),
-            ),
+    return _EmojiPickerShell(
+      theme: theme,
+      title: 'Custom Palette',
+      headerTrailing: TextButton(
+        onPressed: () {
+          HapticService.lightImpact();
+          setState(() {
+            _slots = List<String>.from(_defaultFruits);
+            _selectedSlot = 0;
+          });
+        },
+        child: Text(
+          'Reset',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: theme.accent,
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'CUSTOM PALETTE EDITOR',
-                  style: TextStyle(
-                    fontFamily: 'BebasNeue',
-                    fontSize: 24,
-                    fontWeight: FontWeight.w900,
-                    color: theme.textPrimary,
-                    letterSpacing: 1.3,
-                  ),
-                ),
-                TextButton.icon(
-                  onPressed: () {
-                    HapticService.mediumImpact();
+        ),
+      ),
+      topContent: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: theme.surfaceSubtle,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: theme.border, width: 1),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Slot ${_selectedSlot + 1} of ${_slots.length}',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: theme.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: List.generate(_slots.length, (index) {
+                final isSelected = index == _selectedSlot;
+                return GestureDetector(
+                  onTap: () {
+                    HapticService.selectionClick();
                     setState(() {
-                      _slots = List<String>.from(_defaultFruits);
-                      _selectedSlot = 0;
+                      _selectedSlot = index;
                     });
                   },
-                  icon: Icon(
-                    Icons.refresh_rounded,
-                    size: 16,
-                    color: theme.primaryAccent,
-                  ),
-                  label: Text(
-                    'RESET',
-                    style: TextStyle(
-                      color: theme.primaryAccent,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: theme.surfaceDark,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: theme.cardBorder),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'ACTIVE PIECES (TAP SLOT TO EDIT SLOT ${_selectedSlot + 1}):',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: theme.textSecondary,
-                      letterSpacing: 1.0,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: List.generate(_slots.length, (index) {
-                      final isSelected = index == _selectedSlot;
-                      return GestureDetector(
-                        onTap: () {
-                          HapticService.selectionClick();
-                          setState(() {
-                            _selectedSlot = index;
-                          });
-                        },
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 150),
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? theme.primaryAccent.withValues(alpha: 0.25)
-                                : theme.cardBg,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: isSelected
-                                  ? theme.primaryAccent
-                                  : theme.cardBorder,
-                              width: isSelected ? 2.5 : 1.0,
-                            ),
-                            boxShadow: isSelected
-                                ? [
-                                    BoxShadow(
-                                      color: theme.primaryAccent.withValues(
-                                        alpha: 0.3,
-                                      ),
-                                      blurRadius: 8,
-                                      spreadRadius: 1,
-                                    ),
-                                  ]
-                                : null,
-                          ),
-                          child: Center(
-                            child: Text(
-                              _slots[index],
-                              style: const TextStyle(fontSize: 22),
-                            ),
-                          ),
-                        ),
-                      );
-                    }),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 40,
-                    child: TextField(
-                      controller: _directInputController,
-                      style: TextStyle(color: theme.textPrimary, fontSize: 14),
-                      decoration: InputDecoration(
-                        hintText: 'Type any custom emoji...',
-                        hintStyle: TextStyle(
-                          color: theme.textSecondary,
-                          fontSize: 13,
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 0,
-                        ),
-                        filled: true,
-                        fillColor: theme.surfaceDark,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide(color: theme.cardBorder),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide(color: theme.primaryAccent),
-                        ),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 120),
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? theme.accent.withValues(alpha: 0.14)
+                          : theme.surface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isSelected ? theme.accent : theme.border,
+                        width: isSelected ? 1.5 : 1.0,
                       ),
-                      onSubmitted: (_) => _applyDirectInput(),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      _slots[index],
+                      style: const TextStyle(fontSize: 22),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: theme.surfaceDark,
-                    foregroundColor: theme.primaryAccent,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      side: BorderSide(color: theme.cardBorder),
-                    ),
-                  ),
-                  onPressed: _applyDirectInput,
-                  child: const Text(
-                    'SET',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          TabBar(
-            controller: _tabController,
-            isScrollable: true,
-            indicatorColor: theme.primaryAccent,
-            labelColor: theme.primaryAccent,
-            unselectedLabelColor: theme.textSecondary,
-            tabs: _categories.keys
-                .map((cat) => Tab(text: cat.toUpperCase()))
-                .toList(),
-          ),
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: _categories.values.map((emojiList) {
-                return GridView.builder(
-                  padding: const EdgeInsets.all(16),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 7,
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
-                  ),
-                  itemCount: emojiList.length,
-                  itemBuilder: (context, idx) {
-                    final emoji = emojiList[idx];
-                    return InkWell(
-                      onTap: () => _selectEmoji(emoji),
-                      borderRadius: BorderRadius.circular(10),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: theme.surfaceDark,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: theme.cardBorder),
-                        ),
-                        child: Center(
-                          child: Text(
-                            emoji,
-                            style: const TextStyle(fontSize: 24),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
                 );
-              }).toList(),
+              }),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: theme.primaryAccent,
-                  foregroundColor: accentBtnTextColor,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  elevation: 4,
-                ),
-                onPressed: () {
-                  HapticService.mediumImpact();
-                  widget.onSave(_slots);
-                  Navigator.pop(context);
-                },
-                child: const Text(
-                  'SAVE CUSTOM PALETTE',
-                  style: TextStyle(
-                    fontFamily: 'BebasNeue',
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.2,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
+      directInputController: _directInputController,
+      onApplyDirectInput: _applyDirectInput,
+      tabController: _tabController,
+      categories: _categories,
+      onSelectEmoji: _selectEmoji,
+      saveButtonText: 'Save Palette',
+      onSave: () {
+        widget.onSave(_slots);
+        Navigator.pop(context);
+      },
     );
   }
 }
@@ -699,203 +514,246 @@ class _SingleEmojiPickerSheetState extends ConsumerState<SingleEmojiPickerSheet>
   @override
   Widget build(BuildContext context) {
     final theme = ref.watch(activeThemeSkinProvider);
-    final isAccentLight = theme.primaryAccent.computeLuminance() > 0.5;
-    final accentBtnTextColor = isAccentLight
-        ? const Color(0xFF1A1A1A)
-        : Colors.white;
-
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.78,
-      decoration: BoxDecoration(
-        color: theme.cardBg,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border(top: BorderSide(color: theme.cardBorder, width: 1.5)),
+    return _EmojiPickerShell(
+      theme: theme,
+      title: widget.title,
+      headerTrailing: Container(
+        width: 40,
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: theme.surfaceSubtle,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: theme.accent, width: 1.5),
+        ),
+        child: Text(
+          _selectedEmoji,
+          style: const TextStyle(fontSize: 22),
+        ),
       ),
-      child: Column(
-        children: [
-          Container(
-            margin: const EdgeInsets.only(top: 10, bottom: 6),
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: theme.cardBorder,
-              borderRadius: BorderRadius.circular(2),
-            ),
+      directInputController: _directInputController,
+      onApplyDirectInput: _applyDirectInput,
+      tabController: _tabController,
+      categories: _CustomEmojiPickerSheetState._categories,
+      selectedEmoji: _selectedEmoji,
+      onSelectEmoji: _selectEmoji,
+      saveButtonText: 'Save Emoji',
+      onSave: () {
+        widget.onSave(_selectedEmoji);
+        Navigator.pop(context);
+      },
+    );
+  }
+}
+
+class _EmojiPickerShell extends StatelessWidget {
+  final AppThemeSkin theme;
+  final String title;
+  final Widget headerTrailing;
+  final Widget? topContent;
+  final TextEditingController directInputController;
+  final VoidCallback onApplyDirectInput;
+  final TabController tabController;
+  final Map<String, List<String>> categories;
+  final String? selectedEmoji;
+  final ValueChanged<String> onSelectEmoji;
+  final String saveButtonText;
+  final VoidCallback onSave;
+
+  const _EmojiPickerShell({
+    required this.theme,
+    required this.title,
+    required this.headerTrailing,
+    this.topContent,
+    required this.directInputController,
+    required this.onApplyDirectInput,
+    required this.tabController,
+    required this.categories,
+    this.selectedEmoji,
+    required this.onSelectEmoji,
+    required this.saveButtonText,
+    required this.onSave,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final sheetHeight = MediaQuery.sizeOf(context).height * 0.82;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: Container(
+        height: sheetHeight,
+        decoration: BoxDecoration(
+          color: theme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          border: Border(
+            top: BorderSide(color: theme.border, width: 1),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  widget.title,
-                  style: TextStyle(
-                    fontFamily: 'BebasNeue',
-                    fontSize: 24,
-                    fontWeight: FontWeight.w900,
-                    color: theme.textPrimary,
-                    letterSpacing: 1.3,
-                  ),
-                ),
-                Container(
-                  width: 44,
-                  height: 44,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: theme.primaryAccent.withValues(alpha: 0.25),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: theme.primaryAccent),
-                  ),
-                  child: Text(
-                    _selectedEmoji,
-                    style: const TextStyle(fontSize: 26),
-                  ),
-                ),
-              ],
+        ),
+        child: Column(
+          children: [
+            Container(
+              margin: const EdgeInsets.only(top: 10, bottom: 6),
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: theme.border,
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            child: Row(
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 40,
-                    child: TextField(
-                      controller: _directInputController,
-                      style: TextStyle(color: theme.textPrimary, fontSize: 14),
-                      decoration: InputDecoration(
-                        hintText: 'Paste custom emoji...',
-                        hintStyle: TextStyle(
-                          color: theme.textSecondary.withValues(alpha: 0.6),
-                          fontSize: 13,
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        filled: true,
-                        fillColor: theme.surfaceDark,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide(color: theme.cardBorder),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide(color: theme.cardBorder),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide(color: theme.primaryAccent),
-                        ),
-                      ),
-                      onSubmitted: (_) => _applyDirectInput(),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      color: theme.textPrimary,
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: theme.primaryAccent,
-                    foregroundColor: accentBtnTextColor,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                  headerTrailing,
+                ],
+              ),
+            ),
+            if (topContent != null) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: topContent!,
+              ),
+              const SizedBox(height: 10),
+            ],
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 40,
+                      child: TextField(
+                        controller: directInputController,
+                        style: TextStyle(
+                          color: theme.textPrimary,
+                          fontSize: 14,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Type or paste emoji...',
+                          hintStyle: TextStyle(
+                            color: theme.textSecondary,
+                            fontSize: 13,
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 0,
+                          ),
+                          filled: true,
+                          fillColor: theme.surfaceSubtle,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: BorderSide(color: theme.border),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: BorderSide(color: theme.border),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: BorderSide(color: theme.accent),
+                          ),
+                        ),
+                        onSubmitted: (_) => onApplyDirectInput(),
+                      ),
                     ),
                   ),
-                  onPressed: _applyDirectInput,
-                  child: const Text(
-                    'SET',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: 64,
+                    child: TangibleButton(
+                      text: 'Set',
+                      isSecondary: true,
+                      height: 40,
+                      fontSize: 13,
+                      onPressed: onApplyDirectInput,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          TabBar(
-            controller: _tabController,
-            isScrollable: true,
-            indicatorColor: theme.primaryAccent,
-            labelColor: theme.primaryAccent,
-            unselectedLabelColor: theme.textSecondary,
-            tabs: _CustomEmojiPickerSheetState._categories.keys
-                .map((cat) => Tab(text: cat))
-                .toList(),
-          ),
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: _CustomEmojiPickerSheetState._categories.values.map((
-                emojiList,
-              ) {
-                return GridView.builder(
-                  padding: const EdgeInsets.all(16),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 7,
-                    crossAxisSpacing: 8,
-                    mainAxisSpacing: 8,
-                  ),
-                  itemCount: emojiList.length,
-                  itemBuilder: (context, idx) {
-                    final emoji = emojiList[idx];
-                    return InkWell(
-                      onTap: () => _selectEmoji(emoji),
-                      borderRadius: BorderRadius.circular(10),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: theme.surfaceDark,
+            const SizedBox(height: 8),
+            TabBar(
+              controller: tabController,
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
+              dividerColor: theme.border,
+              indicatorColor: theme.accent,
+              labelColor: theme.textPrimary,
+              unselectedLabelColor: theme.textSecondary,
+              labelStyle: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+              tabs: categories.keys.map((cat) => Tab(text: cat)).toList(),
+            ),
+            Expanded(
+              child: TabBarView(
+                controller: tabController,
+                children: categories.values.map((emojiList) {
+                  return GridView.builder(
+                    padding: const EdgeInsets.all(16),
+                    gridDelegate:
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 52,
+                          mainAxisSpacing: 8,
+                          crossAxisSpacing: 8,
+                        ),
+                    itemCount: emojiList.length,
+                    itemBuilder: (context, idx) {
+                      final emoji = emojiList[idx];
+                      final isSelected = emoji == selectedEmoji;
+                      return Material(
+                        color: isSelected
+                            ? theme.accent.withValues(alpha: 0.14)
+                            : theme.surfaceSubtle,
+                        borderRadius: BorderRadius.circular(10),
+                        child: InkWell(
+                          onTap: () => onSelectEmoji(emoji),
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: emoji == _selectedEmoji
-                                ? theme.primaryAccent
-                                : theme.cardBorder,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: isSelected ? theme.accent : theme.border,
+                                width: isSelected ? 1.5 : 1.0,
+                              ),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              emoji,
+                              style: const TextStyle(fontSize: 22),
+                            ),
                           ),
                         ),
-                        child: Center(
-                          child: Text(
-                            emoji,
-                            style: const TextStyle(fontSize: 24),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                );
-              }).toList(),
+                      );
+                    },
+                  );
+                }).toList(),
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: theme.primaryAccent,
-                  foregroundColor: accentBtnTextColor,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  elevation: 4,
-                ),
-                onPressed: () {
-                  HapticService.mediumImpact();
-                  widget.onSave(_selectedEmoji);
-                  Navigator.pop(context);
-                },
-                child: const Text(
-                  'SAVE EMOJI',
-                  style: TextStyle(
-                    fontFamily: 'BebasNeue',
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.2,
-                  ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                child: TangibleButton(
+                  text: saveButtonText,
+                  onPressed: onSave,
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

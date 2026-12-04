@@ -3,63 +3,63 @@ import 'package:material_ui/material_ui.dart';
 class AppThemeSkin {
   final String id;
   final String name;
-  final Color bgGradientStart;
-  final Color bgGradientMiddle;
-  final Color bgGradientEnd;
-  final Color cardBg;
-  final Color cardBorder;
+  final Color canvas;
+  final Color surface;
+  final Color surfaceSubtle;
+  final Color border;
   final Color primaryAccent;
+  final Color accent;
   final Color textPrimary;
   final Color textSecondary;
-  final Color surfaceDark;
-  final Color shadowColor;
+  final Color danger;
+  final Color success;
   final Brightness brightness;
 
   const AppThemeSkin({
     required this.id,
     required this.name,
-    required this.bgGradientStart,
-    required this.bgGradientMiddle,
-    required this.bgGradientEnd,
-    required this.cardBg,
-    required this.cardBorder,
+    required this.canvas,
+    required this.surface,
+    required this.surfaceSubtle,
+    required this.border,
     required this.primaryAccent,
+    required this.accent,
     required this.textPrimary,
     required this.textSecondary,
-    required this.surfaceDark,
-    required this.shadowColor,
+    required this.danger,
+    required this.success,
     this.brightness = Brightness.dark,
   });
 
   static const AppThemeSkin darkSkin = AppThemeSkin(
     id: 'dark',
     name: 'Dark',
-    bgGradientStart: Color(0xFF28282B),
-    bgGradientMiddle: Color(0xFF1D1D1F),
-    bgGradientEnd: Color(0xFF141416),
-    cardBg: Color(0xFF2C2C2E),
-    cardBorder: Color(0xFF3A3A3C),
-    primaryAccent: Color(0xFFF5F5F7),
-    textPrimary: Color(0xFFF5F5F7),
+    canvas: Color(0xFF111113),
+    surface: Color(0xFF1A1A1D),
+    surfaceSubtle: Color(0xFF232327),
+    border: Color(0xFF2C2C32),
+    primaryAccent: Color(0xFFF4F4F5),
+    accent: Color(0xFFFF6B4A),
+    textPrimary: Color(0xFFF4F4F5),
     textSecondary: Color(0xFF8E8E93),
-    surfaceDark: Color(0xFF1D1D1F),
-    shadowColor: Color(0x66000000),
+    danger: Color(0xFFFF4D4D),
+    success: Color(0xFF4ECCA3),
     brightness: Brightness.dark,
   );
 
   static const AppThemeSkin lightSkin = AppThemeSkin(
     id: 'light',
     name: 'Light',
-    bgGradientStart: Color(0xFFFFF8F0),
-    bgGradientMiddle: Color(0xFFFDECDD),
-    bgGradientEnd: Color(0xFFF8DEC8),
-    cardBg: Color(0xFFFFFFFF),
-    cardBorder: Color(0xFFEAD5C3),
-    primaryAccent: Color(0xFFFF4B68),
-    textPrimary: Color(0xFF2E2421),
-    textSecondary: Color(0xFF88736B),
-    surfaceDark: Color(0xFFFDF0E4),
-    shadowColor: Color(0x184A2210),
+    canvas: Color(0xFFF7F5F0),
+    surface: Color(0xFFFFFFFF),
+    surfaceSubtle: Color(0xFFEEECE6),
+    border: Color(0xFFE2DFD7),
+    primaryAccent: Color(0xFF18181B),
+    accent: Color(0xFFE5484D),
+    textPrimary: Color(0xFF18181B),
+    textSecondary: Color(0xFF71717A),
+    danger: Color(0xFFE5484D),
+    success: Color(0xFF16A34A),
     brightness: Brightness.light,
   );
 

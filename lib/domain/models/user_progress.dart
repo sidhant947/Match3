@@ -17,7 +17,6 @@ class UserProgress {
     this.colorBombEmoji = '🍭',
     this.disableTimedChallenges = false,
     this.skipLevelEnabled = false,
-    this.confettiCelebrationEnabled = false,
   });
 
   final int currentLevel;
@@ -34,7 +33,6 @@ class UserProgress {
   final String colorBombEmoji;
   final bool disableTimedChallenges;
   final bool skipLevelEnabled;
-  final bool confettiCelebrationEnabled;
 
   static const Map<String, List<String>> presetMap = {
     'fruits': ['🍎', '🫐', '🍐', '🍋', '🍇', '🍊', '🍒', '🍉', '🍍', '🍓'],
@@ -65,7 +63,6 @@ class UserProgress {
     String? colorBombEmoji,
     bool? disableTimedChallenges,
     bool? skipLevelEnabled,
-    bool? confettiCelebrationEnabled,
   }) {
     return UserProgress(
       currentLevel: currentLevel ?? this.currentLevel,
@@ -82,7 +79,6 @@ class UserProgress {
       colorBombEmoji: colorBombEmoji ?? this.colorBombEmoji,
       disableTimedChallenges: disableTimedChallenges ?? this.disableTimedChallenges,
       skipLevelEnabled: skipLevelEnabled ?? this.skipLevelEnabled,
-      confettiCelebrationEnabled: confettiCelebrationEnabled ?? this.confettiCelebrationEnabled,
     );
   }
 

@@ -395,12 +395,14 @@ class Match3Game extends FlameGame {
 
   @override
   void render(Canvas canvas) {
-    super.render(canvas);
-    if (cellSize <= 0) return;
+    if (cellSize <= 0) {
+      super.render(canvas);
+      return;
+    }
 
-    final accentColor = themeSkin?.primaryAccent ?? const Color(0xFFF5F5F7);
+    final accentColor = themeSkin?.accent ?? const Color(0xFFFF6B4A);
     final cellBgColor =
-        themeSkin?.cardBg.withValues(alpha: 0.18) ??
+        themeSkin?.surface.withValues(alpha: 0.72) ??
         Colors.white.withValues(alpha: 0.05);
 
     final cellBgPaint = Paint()
@@ -463,6 +465,7 @@ class Match3Game extends FlameGame {
         }
       }
     }
+    super.render(canvas);
   }
 }
 
@@ -869,7 +872,6 @@ class ScorePopupComponent extends PositionComponent {
       text: TextSpan(
         text: '+50',
         style: TextStyle(
-          fontFamily: 'BebasNeue',
           fontSize: max(1.0, size.x * 0.35),
           fontWeight: FontWeight.bold,
           color: const Color(

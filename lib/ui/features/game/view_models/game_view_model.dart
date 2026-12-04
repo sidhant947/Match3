@@ -129,7 +129,7 @@ class GameViewModel extends ChangeNotifier {
       isShuffling: false,
       isTimeAttack: isTimeAttack,
       isTwistMode: isTwistMode,
-      timeLeft: isTimeAttack ? 60 : (_levelConfig.timeLimit ?? 0),
+      timeLeft: isTimeAttack ? timeAttackMaxSeconds : (_levelConfig.timeLimit ?? 0),
       levelConfig: _levelConfig,
     );
     _isProcessing = false;
@@ -169,6 +169,25 @@ class GameViewModel extends ChangeNotifier {
         notifyListeners();
       }
     });
+  }
+
+  static const int timeAttackMaxSeconds = 30;
+
+  static int calculateTimeAttackBonusSeconds(
+    Iterable<TileType> createdSpecials,
+    int comboCount,
+  ) {
+    int bonus = comboCount > 0 ? 1 : 0;
+    for (final type in createdSpecials) {
+      if (type == TileType.colorBomb) {
+        bonus += 3;
+      } else if (type == TileType.stripedHorizontal ||
+          type == TileType.stripedVertical ||
+          type == TileType.wrapped) {
+        bonus += 2;
+      }
+    }
+    return bonus;
   }
 
   int calculateStars(int score, {int? movesLeft, bool? isWin}) {
@@ -772,6 +791,16 @@ class GameViewModel extends ChangeNotifier {
           .where((t) => !finalExplodedIds.contains(t.id))
           .toList();
 
+      final bonusSeconds = (_isTimeAttack && !_state.isGameOver)
+          ? calculateTimeAttackBonusSeconds(
+              scanResult.specials.values,
+              _state.comboCount,
+            )
+          : 0;
+      final nextTimeLeft = bonusSeconds > 0
+          ? min(timeAttackMaxSeconds, _state.timeLeft + bonusSeconds)
+          : _state.timeLeft;
+
       _state = _state.copyWith(
         tiles: remaining,
         score: newScore,
@@ -780,6 +809,7 @@ class GameViewModel extends ChangeNotifier {
         comboCount: _state.comboCount + 1,
         starsEarned: stars,
         jellyTiles: remainingJelly,
+        timeLeft: nextTimeLeft,
       );
       notifyListeners();
       await Future.delayed(const Duration(milliseconds: 300));

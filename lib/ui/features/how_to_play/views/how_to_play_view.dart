@@ -1,40 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:match3/ui/core/theme/app_theme_skin.dart';
-import 'package:match3/ui/core/utils/haptic_service.dart';
+import 'package:match3/ui/core/widgets/minimal_icon_button.dart';
 import 'package:match3/ui/providers.dart';
 
 class HowToPlayView extends ConsumerWidget {
   const HowToPlayView({super.key});
-
-  Widget _backButton(BuildContext context, AppThemeSkin theme) {
-    return GestureDetector(
-      onTap: () {
-        HapticService.mediumImpact();
-        Navigator.pop(context);
-      },
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: theme.cardBg,
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: theme.shadowColor,
-              offset: const Offset(0, 4),
-              blurRadius: 6,
-            ),
-          ],
-          border: Border.all(color: theme.cardBorder, width: 1.5),
-        ),
-        child: Icon(
-          Icons.arrow_back_ios_new_rounded,
-          size: 18,
-          color: theme.textPrimary,
-        ),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -43,164 +13,131 @@ class HowToPlayView extends ConsumerWidget {
     const items = [
       (
         emoji: '🍎',
-        title: 'BASIC MATCHING',
+        title: 'Match 3 or More',
         description:
-            'Swipe adjacent fruits horizontally or vertically to line up 3 or more of the same fruit. Matched fruits pop and disappear, dropping new fruits onto the board.',
+            'Swipe adjacent tiles horizontally or vertically to align 3 or more of the same kind.',
       ),
       (
         emoji: '↔️',
-        title: 'STRIPED FRUITS (BARS)',
+        title: 'Striped Tiles',
         description:
-            'Match 4 fruits in a horizontal row to create a horizontal stripe, or 4 in a vertical column to create a vertical stripe. Matching a striped fruit clears that entire row or column.',
+            'Match 4 in a row or column to create a striped tile that clears an entire line.',
       ),
       (
         emoji: '💣',
-        title: 'WRAPPED BOMBS (GLOW FRAMES)',
+        title: 'Wrapped Bombs',
         description:
-            'Match fruits in a T or L shape to craft a wrapped fruit surrounded by a glowing border. Matching it triggers an explosion in a 3x3 area.',
+            'Match in a T or L shape to craft a wrapped tile that explodes in a 3x3 area.',
       ),
       (
         emoji: '⭐',
-        title: 'COLOR BOMB',
+        title: 'Color Bomb',
         description:
-            'Match 5 fruits in a straight line to create a rainbow color bomb. Swap it with any adjacent fruit to clear all fruits of that type across the whole board.',
+            'Match 5 in a straight line. Swap it with any tile to clear all of that type.',
       ),
       (
         emoji: '💥',
-        title: 'SPECIAL COMBINATIONS',
+        title: 'Special Combos',
         description:
-            'Swap two special fruits together to trigger amplified reactions:\n• Stripe + Stripe: Clears a full row and column in a cross.\n• Stripe + Wrap: Clears 3 full rows and 3 full columns.\n• Wrap + Wrap: Unleashes a huge 5x5 explosion.\n• Color Bomb + Stripe/Wrap: Transforms all matching fruits into specials and detonates them.\n• Color Bomb + Color Bomb: Wipes all fruits from the screen.',
+            'Swap two specials together for amplified effects: Cross clear, 3-line blast, 5x5 explosion, or full board wipe.',
       ),
       (
         emoji: '📦',
-        title: 'STORAGE BOXES (CRATES)',
+        title: 'Obstacles',
         description:
-            'Wooden crates block board spaces and cannot be swapped. Clear them by making matches on adjacent tiles to break through their layers.',
-      ),
-      (
-        emoji: '❄️',
-        title: 'FROZEN TILES (ICE)',
-        description:
-            'Ice freezes a fruit in place, preventing it from swapping or falling. Break the ice by matching the trapped fruit or by making adjacent matches.',
-      ),
-      (
-        emoji: '🧊',
-        title: 'FROSTED TILES (JELLY)',
-        description:
-            'Frosted tiles sit underneath fruits on the board floor. Clear them by making matches directly on top of the frosted squares.',
-      ),
-      (
-        emoji: '🎯',
-        title: 'LEVEL CHALLENGES',
-        description:
-            'Each level features a distinct objective:\n• Orchard Quest: Harvest the required quantity of target fruits.\n• Spark Craft: Create the required number of special fruits.\n• Chain Reaction: Trigger combo cascades from falling tiles.\n• Frost Breaker: Clear all frosted tiles across the board.\n• Star Voyage: Reach the target score before moves run out.\n• Timed Challenge (Every 5th Level): Beat the goal within 60 seconds with unlimited moves.',
+            'Crates break from adjacent matches. Ice freezes tiles until matched. Frosted tiles clear when matched on top.',
       ),
       (
         emoji: '🎮',
-        title: 'GAME MODES',
+        title: 'Game Modes',
         description:
-            '• Adventure: Advance through chapters with limited moves or time.\n• Time Attack: Score as high as possible in a 60-second dash.\n• Zen Mode: Play without move limits, timers, or game over.\n• Twist Mode: Rotate 2x2 clusters of fruits instead of swapping individual tiles.',
+            'Adventure (level goals), Time Attack (30s sprint), Zen (no limits), and Twist (rotate 2x2 clusters).',
       ),
     ];
 
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: const Alignment(0, -0.2),
-            radius: 1.3,
-            colors: [
-              theme.bgGradientStart,
-              theme.bgGradientMiddle,
-              theme.bgGradientEnd,
-            ],
-            stops: const [0.0, 0.65, 1.0],
-          ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 14,
-                ),
-                child: Row(
-                  children: [
-                    _backButton(context, theme),
-                    const SizedBox(width: 16),
-                    Text(
-                      'HOW TO PLAY',
-                      style: TextStyle(
-                        fontFamily: 'BebasNeue',
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                        color: theme.textPrimary,
-                        letterSpacing: 1.5,
+      backgroundColor: theme.canvas,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              child: Row(
+                children: [
+                  MinimalIconButton(
+                    icon: Icons.arrow_back_ios_new_rounded,
+                    theme: theme,
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: Text(
+                        'How to Play',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          color: theme.textPrimary,
+                        ),
                       ),
                     ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: ListView.separated(
-                  padding: const EdgeInsets.only(bottom: 24),
-                  itemCount: items.length,
-                  separatorBuilder: (context, index) => Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: theme.cardBorder.withValues(alpha: 0.5),
-                    indent: 24,
-                    endIndent: 24,
                   ),
-                  itemBuilder: (context, index) {
-                    final item = items[index];
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 14,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+                  const SizedBox(width: 40),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView.separated(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+                itemCount: items.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                itemBuilder: (context, index) {
+                  final item = items[index];
+                  return Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: theme.surface,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: theme.border, width: 1),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.emoji,
+                          style: const TextStyle(fontSize: 22),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                item.emoji,
-                                style: const TextStyle(fontSize: 22),
+                                item.title,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: theme.textPrimary,
+                                ),
                               ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  item.title,
-                                  style: TextStyle(
-                                    fontFamily: 'BebasNeue',
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.bold,
-                                    color: theme.textPrimary,
-                                    letterSpacing: 1.2,
-                                  ),
+                              const SizedBox(height: 4),
+                              Text(
+                                item.description,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  height: 1.45,
+                                  color: theme.textSecondary,
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            item.description,
-                            style: TextStyle(
-                              fontSize: 14,
-                              height: 1.45,
-                              color: theme.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

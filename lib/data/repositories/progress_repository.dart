@@ -91,11 +91,6 @@ class ProgressRepository extends ChangeNotifier {
     await saveProgress(current.copyWith(skipLevelEnabled: enabled));
   }
 
-  Future<void> setConfettiCelebrationEnabled(bool enabled) async {
-    final current = await getProgress();
-    await saveProgress(current.copyWith(confettiCelebrationEnabled: enabled));
-  }
-
   Future<void> skipLevel(int levelNumber) async {
     final current = await getProgress();
     final updated = current.skipLevel(levelNumber);

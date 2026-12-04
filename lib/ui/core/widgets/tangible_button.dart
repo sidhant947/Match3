@@ -9,7 +9,7 @@ class TangibleButton extends ConsumerStatefulWidget {
     required this.text,
     required this.onPressed,
     this.isSecondary = false,
-    this.height = 56,
+    this.height = 52,
     this.color,
     this.textColor,
     this.borderColor,
@@ -34,15 +34,14 @@ class TangibleButton extends ConsumerStatefulWidget {
 class _TangibleButtonState extends ConsumerState<TangibleButton>
     with SingleTickerProviderStateMixin {
   late AnimationController _animController;
-  bool _isPressed = false;
 
   @override
   void initState() {
     super.initState();
     _animController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 60),
-      lowerBound: 0.92,
+      duration: const Duration(milliseconds: 70),
+      lowerBound: 0.97,
       upperBound: 1.0,
       value: 1.0,
     );
@@ -56,7 +55,6 @@ class _TangibleButtonState extends ConsumerState<TangibleButton>
 
   void _handleTapDown(TapDownDetails _) {
     if (widget.onPressed != null) {
-      setState(() => _isPressed = true);
       _animController.reverse();
       HapticService.lightImpact();
     }
@@ -64,7 +62,6 @@ class _TangibleButtonState extends ConsumerState<TangibleButton>
 
   void _handleTapUp(TapUpDetails _) {
     if (widget.onPressed != null) {
-      setState(() => _isPressed = false);
       _animController.forward();
       widget.onPressed!();
     }
@@ -72,7 +69,6 @@ class _TangibleButtonState extends ConsumerState<TangibleButton>
 
   void _handleTapCancel() {
     if (widget.onPressed != null) {
-      setState(() => _isPressed = false);
       _animController.forward();
     }
   }
@@ -82,34 +78,23 @@ class _TangibleButtonState extends ConsumerState<TangibleButton>
     final isInteractive = widget.onPressed != null;
     final theme = ref.watch(activeThemeSkinProvider);
 
-    final List<Color> gradientColors = widget.color != null
-        ? [widget.color!.withValues(alpha: 0.88), widget.color!]
-        : (widget.isSecondary
-              ? [theme.cardBg, theme.surfaceDark]
-              : [
-                  theme.primaryAccent.withValues(alpha: 0.88),
-                  theme.primaryAccent,
-                ]);
+    final Color bgColor =
+        widget.color ??
+        (widget.isSecondary ? theme.surface : theme.primaryAccent);
 
     final Color strokeColor =
         widget.borderColor ??
         (widget.color != null
-            ? widget.color!.withValues(alpha: 0.6)
-            : (widget.isSecondary
-                  ? theme.cardBorder
-                  : theme.primaryAccent.withValues(alpha: 0.6)));
+            ? widget.color!
+            : (widget.isSecondary ? theme.border : theme.primaryAccent));
 
     final Color effectiveTextColor =
         widget.textColor ??
-        (widget.color != null
-            ? (widget.color!.computeLuminance() > 0.5
-                  ? Colors.black
-                  : Colors.white)
-            : (widget.isSecondary
-                  ? theme.textPrimary
-                  : (theme.primaryAccent.computeLuminance() > 0.5
-                        ? Colors.black
-                        : Colors.white)));
+        (widget.isSecondary && widget.color == null
+            ? theme.textPrimary
+            : (bgColor.computeLuminance() > 0.5
+                  ? const Color(0xFF111113)
+                  : Colors.white));
 
     return GestureDetector(
       onTapDown: _handleTapDown,
@@ -121,25 +106,14 @@ class _TangibleButtonState extends ConsumerState<TangibleButton>
           return Transform.scale(
             scale: _animController.value,
             child: Opacity(
-              opacity: isInteractive ? 1.0 : 0.5,
+              opacity: isInteractive ? 1.0 : 0.45,
               child: Container(
                 height: widget.height,
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: gradientColors,
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: strokeColor, width: 2.0),
-                  boxShadow: [
-                    BoxShadow(
-                      color: theme.shadowColor,
-                      offset: Offset(0, _isPressed ? 1 : 4),
-                      blurRadius: _isPressed ? 2 : 8,
-                    ),
-                  ],
+                  color: bgColor,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: strokeColor, width: 1),
                 ),
                 alignment: Alignment.center,
                 child: FittedBox(
@@ -149,26 +123,16 @@ class _TangibleButtonState extends ConsumerState<TangibleButton>
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       if (widget.icon != null) ...[
-                        Icon(widget.icon, color: effectiveTextColor, size: 20),
+                        Icon(widget.icon, color: effectiveTextColor, size: 18),
                         const SizedBox(width: 8),
                       ],
                       Text(
-                        widget.text.toUpperCase(),
+                        widget.text,
                         style: TextStyle(
-                          fontFamily: 'BebasNeue',
                           color: effectiveTextColor,
-                          fontSize: widget.fontSize ?? 19,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 2.0,
-                          shadows: widget.isSecondary
-                              ? const [
-                                  Shadow(
-                                    offset: Offset(0, 1.5),
-                                    blurRadius: 2.0,
-                                    color: Colors.black54,
-                                  ),
-                                ]
-                              : null,
+                          fontSize: widget.fontSize ?? 15,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.3,
                         ),
                       ),
                     ],

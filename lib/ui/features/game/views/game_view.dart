@@ -7,7 +7,7 @@ import 'package:match3/domain/models/game_state_model.dart';
 import 'package:match3/domain/models/level_generator.dart';
 import 'package:match3/domain/models/level_goal.dart';
 import 'package:match3/ui/core/theme/app_theme_skin.dart';
-import 'package:match3/ui/core/utils/haptic_service.dart';
+import 'package:match3/ui/core/widgets/minimal_icon_button.dart';
 import 'package:match3/ui/core/widgets/tangible_button.dart';
 import 'package:match3/ui/features/game/view_models/game_view_model.dart';
 import 'package:match3/ui/features/game/widgets/match3_game.dart';
@@ -57,12 +57,238 @@ class _GameViewState extends ConsumerState<GameView> {
     super.dispose();
   }
 
+  String _modeTitle(GameStateModel state) {
+    if (widget.isZenMode) return 'Zen Mode';
+    if (widget.isTwistMode) return 'Twist Mode';
+    if (widget.isTimeAttack) return 'Time Attack';
+    if (state.levelConfig?.isTimed ?? false) {
+      return 'Challenge ${state.levelNumber}';
+    }
+    return 'Level ${state.levelNumber}';
+  }
+
+  Widget _buildHeader(GameStateModel state, AppThemeSkin theme) {
+    return Row(
+      children: [
+        MinimalIconButton(
+          icon: Icons.arrow_back_ios_new_rounded,
+          theme: theme,
+          onTap: _confirmLeave,
+        ),
+        Expanded(
+          child: Center(
+            child: Text(
+              _modeTitle(state),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: theme.textPrimary,
+              ),
+            ),
+          ),
+        ),
+        MinimalIconButton(
+          icon: Icons.refresh_rounded,
+          theme: theme,
+          onTap: () => _viewModel.initGame(
+            level: state.levelNumber,
+            isZenMode: widget.isZenMode,
+            isTimeAttack: widget.isTimeAttack,
+            isTwistMode: widget.isTwistMode,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildModeHudVertical(GameStateModel state, AppThemeSkin theme) {
+    if (!widget.isZenMode && !widget.isTimeAttack && !widget.isTwistMode) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildGoalCell(state: state, theme: theme),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: _buildStatCell(
+                  title: 'SCORE',
+                  value: '${state.score}',
+                  color: theme.textPrimary,
+                  theme: theme,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildMovesOrTimeCell(state: state, theme: theme),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+    if (widget.isTimeAttack) {
+      return Row(
+        children: [
+          Expanded(
+            child: _buildStatCell(
+              title: 'SCORE',
+              value: '${state.score}',
+              color: theme.textPrimary,
+              theme: theme,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _buildStatCell(
+              title: 'TIME LEFT',
+              value: '${state.timeLeft}s',
+              color: state.timeLeft <= 10 ? theme.danger : theme.textPrimary,
+              theme: theme,
+            ),
+          ),
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(
+          child: _buildStatCell(
+            title: 'SCORE',
+            value: '${state.score}',
+            color: theme.textPrimary,
+            theme: theme,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSquareHud(GameStateModel state, AppThemeSkin theme) {
+    if (!widget.isZenMode && !widget.isTimeAttack && !widget.isTwistMode) {
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              flex: 1,
+              child: _buildStatCell(
+                title: 'SCORE',
+                value: '${state.score}',
+                color: theme.textPrimary,
+                theme: theme,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              flex: 2,
+              child: _buildGoalCell(state: state, theme: theme),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              flex: 1,
+              child: _buildMovesOrTimeCell(state: state, theme: theme),
+            ),
+          ],
+        ),
+      );
+    }
+    return _buildModeHudVertical(state, theme);
+  }
+
+  Widget _buildBoardArea({
+    required GameStateModel state,
+    required AppThemeSkin theme,
+    required bool showComboBanner,
+    required bool showBottomTwistButton,
+  }) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final twistHeight = showBottomTwistButton ? 58.0 : 0.0;
+        final bannerHeight = showComboBanner ? 28.0 : 0.0;
+        final maxBoardHeight =
+            constraints.maxHeight - twistHeight - bannerHeight - 8.0;
+        final maxBoardWidth = constraints.maxWidth - 16.0;
+        final boardDimension = max(0.0, min(maxBoardWidth, maxBoardHeight));
+
+        return Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (showComboBanner)
+              SizedBox(
+                height: bannerHeight,
+                child: Center(
+                  child: IgnorePointer(
+                    child: _ComboBannerWidget(
+                      comboCount: state.comboCount,
+                      theme: theme,
+                    ),
+                  ),
+                ),
+              ),
+            SizedBox(
+              width: boardDimension,
+              height: boardDimension,
+              child: Listener(
+                onPointerDown: (event) {
+                  _pointerStartPos = event.localPosition;
+                  _hasSwiped = false;
+                },
+                onPointerMove: (event) {
+                  if (_pointerStartPos == null) return;
+                  final delta = event.localPosition - _pointerStartPos!;
+                  if (widget.isTwistMode) {
+                    if (delta.distance > 10) {
+                      _hasSwiped = true;
+                      _game.handleTwistDrag(event.localPosition);
+                    }
+                  } else {
+                    if (!_hasSwiped && delta.distance > 20) {
+                      _hasSwiped = true;
+                      _game.handleSwipeAt(
+                        _pointerStartPos!,
+                        event.localPosition,
+                      );
+                    }
+                  }
+                },
+                onPointerUp: (event) {
+                  if (!_hasSwiped && _pointerStartPos != null) {
+                    _game.handleTapAt(_pointerStartPos!);
+                  }
+                  _pointerStartPos = null;
+                },
+                child: GameWidget(game: _game),
+              ),
+            ),
+            if (showBottomTwistButton) ...[
+              const SizedBox(height: 10),
+              SizedBox(
+                width: min(boardDimension, 320.0),
+                child: TangibleButton(
+                  text: 'Twist',
+                  icon: Icons.rotate_right_rounded,
+                  height: 46,
+                  onPressed: _game.twistCurrent,
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = ref.watch(activeThemeSkinProvider);
     _game.themeSkin = theme;
     final size = MediaQuery.sizeOf(context);
-    final isSquareOrLandscape = size.aspectRatio >= 0.70;
+    final isLandscape = size.aspectRatio >= 1.20;
+    final isSquare = !isLandscape && size.aspectRatio >= 0.75;
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -71,417 +297,170 @@ class _GameViewState extends ConsumerState<GameView> {
         }
       },
       child: Scaffold(
-        body: Container(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: const Alignment(0, -0.2),
-              radius: 1.3,
-              colors: [
-                theme.bgGradientStart,
-                theme.bgGradientMiddle,
-                theme.bgGradientEnd,
-              ],
-              stops: const [0.0, 0.65, 1.0],
-            ),
-          ),
-          child: SafeArea(
-            child: ListenableBuilder(
-              listenable: _viewModel,
-              builder: (context, _) {
-                final state = _viewModel.state;
-                final isWin = state.goal.isCompleted;
+        backgroundColor: theme.canvas,
+        body: SafeArea(
+          child: ListenableBuilder(
+            listenable: _viewModel,
+            builder: (context, _) {
+              final state = _viewModel.state;
+              final isWin = state.goal.isCompleted;
 
-                return Stack(
-                  children: [
+              return Stack(
+                children: [
+                  if (isLandscape)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: (size.width * 0.30).clamp(220.0, 290.0),
+                            child: Center(
+                              child: SingleChildScrollView(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    _buildHeader(state, theme),
+                                    const SizedBox(height: 16),
+                                    _buildModeHudVertical(state, theme),
+                                    if (widget.isTwistMode) ...[
+                                      const SizedBox(height: 12),
+                                      TangibleButton(
+                                        text: 'Twist',
+                                        icon: Icons.rotate_right_rounded,
+                                        height: 46,
+                                        onPressed: _game.twistCurrent,
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: _buildBoardArea(
+                              state: state,
+                              theme: theme,
+                              showComboBanner: false,
+                              showBottomTwistButton: false,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
                     Column(
                       children: [
                         Padding(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 16.0,
-                            vertical: 6.0,
+                            horizontal: 16,
+                            vertical: 8,
                           ),
-                          child: Row(
-                            children: [
-                              _circleButton(
-                                icon: Icons.arrow_back_ios_new_rounded,
-                                onTap: _confirmLeave,
-                                theme: theme,
-                              ),
-                              Expanded(
-                                child: Center(
-                                  child: Text(
-                                    widget.isZenMode
-                                        ? 'ZEN MODE'
-                                        : (widget.isTwistMode
-                                              ? 'TWIST MODE'
-                                              : (widget.isTimeAttack
-                                                    ? 'TIME ATTACK'
-                                                    : ((state
-                                                                  .levelConfig
-                                                                  ?.isTimed ??
-                                                              false)
-                                                          ? 'CHALLENGE ${state.levelNumber}'
-                                                          : 'LEVEL ${state.levelNumber}'))),
-                                    style: TextStyle(
-                                      fontFamily: 'BebasNeue',
-                                      color: theme.textPrimary,
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 24,
-                                      letterSpacing: 2.0,
-                                      shadows: const [
-                                        Shadow(
-                                          offset: Offset(0, 1.5),
-                                          blurRadius: 3.0,
-                                          color: Colors.black54,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              _circleButton(
-                                icon: Icons.refresh_rounded,
-                                onTap: () => _viewModel.initGame(
-                                  level: state.levelNumber,
-                                  isZenMode: widget.isZenMode,
-                                  isTimeAttack: widget.isTimeAttack,
-                                  isTwistMode: widget.isTwistMode,
-                                ),
-                                theme: theme,
-                              ),
-                            ],
+                          child: _buildHeader(state, theme),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: isSquare ? double.infinity : 520,
+                            ),
+                            child: isSquare
+                                ? _buildSquareHud(state, theme)
+                                : _buildModeHudVertical(state, theme),
                           ),
                         ),
-                        if (!widget.isZenMode &&
-                            !widget.isTimeAttack &&
-                            !widget.isTwistMode) ...[
-                          const SizedBox(height: 4),
-                          if (isSquareOrLandscape)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16.0,
-                              ),
-                              child: IntrinsicHeight(
-                                child: Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    Expanded(
-                                      flex: 1,
-                                      child: _buildStatBadge(
-                                        title: 'SCORE',
-                                        value: '${state.score}',
-                                        subValue: '',
-                                        color: theme.primaryAccent,
-                                        theme: theme,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      flex: 2,
-                                      child: _buildGoalBadge(
-                                        state: state,
-                                        theme: theme,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      flex: 1,
-                                      child: _buildMovesOrTimeBadge(
-                                        state: state,
-                                        theme: theme,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            )
-                          else ...[
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16.0,
-                              ),
-                              child: _buildGoalBadge(
-                                state: state,
-                                theme: theme,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16.0,
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Expanded(
-                                    child: _buildStatBadge(
-                                      title: 'SCORE',
-                                      value: '${state.score}',
-                                      subValue: '',
-                                      color: theme.primaryAccent,
-                                      theme: theme,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: _buildMovesOrTimeBadge(
-                                      state: state,
-                                      theme: theme,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ],
-                        if (widget.isZenMode || widget.isTwistMode) ...[
-                          const SizedBox(height: 6),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16.0,
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Expanded(
-                                  child: _buildStatBadge(
-                                    title: 'SCORE',
-                                    value: '${state.score}',
-                                    subValue: '',
-                                    color: theme.primaryAccent,
-                                    theme: theme,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                        if (widget.isTimeAttack) ...[
-                          const SizedBox(height: 6),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16.0,
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Expanded(
-                                  child: _buildStatBadge(
-                                    title: 'SCORE',
-                                    value: '${state.score}',
-                                    subValue: '',
-                                    color: theme.primaryAccent,
-                                    theme: theme,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: _buildStatBadge(
-                                    title: 'TIME LEFT',
-                                    value: '${state.timeLeft}s',
-                                    subValue: '',
-                                    color: state.timeLeft <= 10
-                                        ? const Color(0xFFFF4D4D)
-                                        : theme.primaryAccent,
-                                    theme: theme,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
                         Expanded(
-                          child: LayoutBuilder(
-                            builder: (context, constraints) {
-                              final twistHeight = widget.isTwistMode
-                                  ? 64.0
-                                  : 0.0;
-                              final bannerHeight = isSquareOrLandscape
-                                  ? 0.0
-                                  : 40.0;
-                              final maxBoardHeight =
-                                  constraints.maxHeight -
-                                  twistHeight -
-                                  bannerHeight -
-                                  (isSquareOrLandscape ? 4.0 : 12.0);
-                              final maxBoardWidth = constraints.maxWidth - 24.0;
-                              final boardDimension = max(
-                                0.0,
-                                min(maxBoardWidth, maxBoardHeight),
-                              );
-
-                              return Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  if (!isSquareOrLandscape) ...[
-                                    SizedBox(
-                                      height: bannerHeight,
-                                      child: Center(
-                                        child: IgnorePointer(
-                                          child: _ComboBannerWidget(
-                                            comboCount: state.comboCount,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                  ],
-                                  SizedBox(
-                                    width: boardDimension,
-                                    height: boardDimension,
-                                    child: Listener(
-                                      onPointerDown: (event) {
-                                        _pointerStartPos = event.localPosition;
-                                        _hasSwiped = false;
-                                      },
-                                      onPointerMove: (event) {
-                                        if (_pointerStartPos == null) return;
-                                        final delta =
-                                            event.localPosition -
-                                            _pointerStartPos!;
-                                        if (widget.isTwistMode) {
-                                          if (delta.distance > 10) {
-                                            _hasSwiped = true;
-                                            _game.handleTwistDrag(
-                                              event.localPosition,
-                                            );
-                                          }
-                                        } else {
-                                          if (!_hasSwiped &&
-                                              delta.distance > 20) {
-                                            _hasSwiped = true;
-                                            _game.handleSwipeAt(
-                                              _pointerStartPos!,
-                                              event.localPosition,
-                                            );
-                                          }
-                                        }
-                                      },
-                                      onPointerUp: (event) {
-                                        if (!_hasSwiped &&
-                                            _pointerStartPos != null) {
-                                          _game.handleTapAt(_pointerStartPos!);
-                                        }
-                                        _pointerStartPos = null;
-                                      },
-                                      child: GameWidget(game: _game),
-                                    ),
-                                  ),
-                                  if (widget.isTwistMode) ...[
-                                    const SizedBox(height: 8),
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 40.0,
-                                      ),
-                                      child: TangibleButton(
-                                        text: 'TWIST ↻',
-                                        onPressed: _game.twistCurrent,
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              );
-                            },
+                          child: _buildBoardArea(
+                            state: state,
+                            theme: theme,
+                            showComboBanner: !isSquare,
+                            showBottomTwistButton: widget.isTwistMode,
                           ),
                         ),
                       ],
                     ),
-                    if (state.isShuffling)
-                      Positioned.fill(
+                  if (state.isShuffling)
+                    Positioned.fill(
+                      child: Container(
+                        color: Colors.black.withValues(alpha: 0.45),
+                        alignment: Alignment.center,
                         child: Container(
-                          color: Colors.black.withValues(alpha: 0.4),
-                          alignment: Alignment.center,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 24,
-                              vertical: 12,
-                            ),
-                            decoration: BoxDecoration(
-                              color: theme.cardBg,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: theme.primaryAccent,
-                                width: 2,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: theme.surface,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: theme.border, width: 1),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.shuffle_rounded,
+                                color: theme.accent,
+                                size: 18,
                               ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: theme.primaryAccent.withValues(
-                                    alpha: 0.3,
-                                  ),
-                                  blurRadius: 16,
+                              const SizedBox(width: 8),
+                              Text(
+                                'No moves left — shuffling',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: theme.textPrimary,
                                 ),
-                              ],
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.shuffle_rounded,
-                                  color: theme.primaryAccent,
-                                  size: 24,
-                                ),
-                                const SizedBox(width: 10),
-                                Text(
-                                  'NO MOVES! SHUFFLING...',
-                                  style: TextStyle(
-                                    fontFamily: 'BebasNeue',
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w900,
-                                    color: theme.primaryAccent,
-                                    letterSpacing: 1.5,
-                                  ),
-                                ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                    if (state.isGameOver &&
-                        !widget.isZenMode &&
-                        !widget.isTwistMode)
-                      _buildOverlay(
-                        title: widget.isTimeAttack
-                            ? "TIME'S UP!"
-                            : (isWin
-                                  ? 'LEVEL COMPLETE!'
-                                  : ((state.levelConfig?.isTimed ?? false)
-                                        ? "TIME'S UP!"
-                                        : 'OUT OF MOVES!')),
-                        message: widget.isTimeAttack
-                            ? 'Great run! Can you beat your score?'
-                            : (isWin
-                                  ? 'Target reached with great combos!'
-                                  : ((state.levelConfig?.isTimed ?? false)
-                                        ? 'Time ran out! Try again.'
-                                        : 'Give it another shot to clear this level.')),
-                        score: state.score,
-                        starsEarned: state.starsEarned,
-                        isWin: widget.isTimeAttack ? true : isWin,
-                        currentLevel: state.levelNumber,
-                        theme: theme,
-                        skipLevelEnabled: _viewModel
-                            .progressRepository
-                            .cachedProgress
-                            .skipLevelEnabled,
+                    ),
+                  if (state.isGameOver &&
+                      !widget.isZenMode &&
+                      !widget.isTwistMode)
+                    _buildOverlay(
+                      title: widget.isTimeAttack
+                          ? "Time's Up"
+                          : (isWin
+                                ? 'Level Complete'
+                                : ((state.levelConfig?.isTimed ?? false)
+                                      ? "Time's Up"
+                                      : 'Out of Moves')),
+                      message: widget.isTimeAttack
+                          ? 'Great run! Try to beat your score.'
+                          : (isWin
+                                ? 'Target reached.'
+                                : ((state.levelConfig?.isTimed ?? false)
+                                      ? 'Time ran out. Give it another shot.'
+                                      : 'No moves remaining. Try again.')),
+                      score: state.score,
+                      starsEarned: state.starsEarned,
+                      isWin: widget.isTimeAttack ? true : isWin,
+                      currentLevel: state.levelNumber,
+                      theme: theme,
+                      skipLevelEnabled: _viewModel
+                          .progressRepository
+                          .cachedProgress
+                          .skipLevelEnabled,
+                    ),
+                  if (state.isGameOver &&
+                      !widget.isZenMode &&
+                      !widget.isTwistMode &&
+                      isWin)
+                    const Positioned.fill(
+                      child: IgnorePointer(
+                        child: _ConfettiCelebrationWidget(),
                       ),
-                    if (state.isGameOver &&
-                        !widget.isZenMode &&
-                        !widget.isTwistMode &&
-                        isWin &&
-                        _viewModel
-                            .progressRepository
-                            .cachedProgress
-                            .confettiCelebrationEnabled)
-                      const Positioned.fill(
-                        child: IgnorePointer(
-                          child: _ConfettiCelebrationWidget(),
-                        ),
-                      ),
-                  ],
-                );
-              },
-            ),
+                    ),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -495,47 +474,42 @@ class _GameViewState extends ConsumerState<GameView> {
     final shouldLeave = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: theme.cardBg,
+        backgroundColor: theme.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: BorderSide(color: theme.cardBorder, width: 1.5),
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: theme.border, width: 1),
         ),
         title: Text(
-          'LEAVE GAME?',
+          'Leave game?',
           style: TextStyle(
-            fontFamily: 'BebasNeue',
-            fontSize: 22,
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
             color: theme.textPrimary,
-            letterSpacing: 1.2,
           ),
         ),
         content: Text(
-          'Your progress in this level will be lost.',
-          style: TextStyle(color: theme.textSecondary),
+          'Progress in this level will be lost.',
+          style: TextStyle(fontSize: 14, color: theme.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
             child: Text(
-              'RESUME',
+              'Resume',
               style: TextStyle(
-                color: theme.primaryAccent,
-                fontWeight: FontWeight.bold,
+                color: theme.textPrimary,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFFF4D4D),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
+          TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text(
-              'LEAVE',
-              style: TextStyle(fontWeight: FontWeight.bold),
+            child: Text(
+              'Leave',
+              style: TextStyle(
+                color: theme.danger,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -547,179 +521,96 @@ class _GameViewState extends ConsumerState<GameView> {
     }
   }
 
-  Widget _circleButton({
-    required IconData icon,
-    required VoidCallback onTap,
-    required AppThemeSkin theme,
-    double iconSize = 18,
-  }) {
-    return GestureDetector(
-      onTap: () {
-        HapticService.mediumImpact();
-        onTap();
-      },
-      child: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: theme.cardBg,
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: theme.shadowColor,
-              offset: const Offset(0, 4),
-              blurRadius: 6,
-            ),
-          ],
-          border: Border.all(color: theme.cardBorder, width: 1.5),
-        ),
-        child: Icon(icon, size: iconSize, color: theme.textPrimary),
-      ),
-    );
-  }
-
-  Widget _buildStatBadge({
+  Widget _buildStatCell({
     required String title,
     required String value,
-    required String subValue,
     required Color color,
     required AppThemeSkin theme,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: theme.cardBg,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: theme.cardBorder, width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: theme.shadowColor,
-            offset: const Offset(0, 2),
-            blurRadius: 4,
-          ),
-        ],
+        color: theme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: theme.border, width: 1),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Text(
             title,
             style: TextStyle(
-              fontFamily: 'BebasNeue',
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
               color: theme.textSecondary,
-              letterSpacing: 1.0,
+              letterSpacing: 0.6,
             ),
           ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                value,
-                style: TextStyle(
-                  fontFamily: 'BebasNeue',
-                  fontSize: 17,
-                  fontWeight: FontWeight.w900,
-                  color: color,
-                ),
-              ),
-              if (subValue.isNotEmpty)
-                Text(
-                  subValue,
-                  style: TextStyle(
-                    fontFamily: 'BebasNeue',
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: theme.textSecondary,
-                  ),
-                ),
-            ],
+          const SizedBox(height: 1),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: color,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildMovesOrTimeBadge({
+  Widget _buildMovesOrTimeCell({
     required GameStateModel state,
     required AppThemeSkin theme,
   }) {
     return (state.levelConfig?.isTimed ?? false)
-        ? _buildStatBadge(
-            title: 'TIME LEFT',
+        ? _buildStatCell(
+            title: 'TIME',
             value: '${state.timeLeft}s',
-            subValue: '',
-            color: state.timeLeft <= 10
-                ? const Color(0xFFFF4D4D)
-                : theme.primaryAccent,
+            color: state.timeLeft <= 10 ? theme.danger : theme.textPrimary,
             theme: theme,
           )
-        : _buildStatBadge(
+        : _buildStatCell(
             title: 'MOVES',
             value: '${state.movesLeft}',
-            subValue: '',
-            color: state.movesLeft <= 5
-                ? const Color(0xFFFF4D4D)
-                : theme.textPrimary,
+            color: state.movesLeft <= 5 ? theme.danger : theme.textPrimary,
             theme: theme,
           );
   }
 
-  Widget _buildGoalBadge({
+  Widget _buildGoalCell({
     required GameStateModel state,
     required AppThemeSkin theme,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 6,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color: theme.cardBg,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: theme.cardBorder,
-          width: 1.5,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: theme.shadowColor,
-            offset: const Offset(0, 2),
-            blurRadius: 4,
-          ),
-        ],
+        color: theme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: theme.border, width: 1),
       ),
       child: Row(
         children: [
           if (state.goal.targetFruitEmoji != null) ...[
             Text(
               state.goal.targetFruitEmoji!,
-              style: const TextStyle(fontSize: 22),
+              style: const TextStyle(fontSize: 18),
             ),
             const SizedBox(width: 8),
           ] else if (state.goal.type == LevelGoalType.createSpecials) ...[
-            Icon(
-              Icons.auto_awesome_rounded,
-              color: theme.primaryAccent,
-              size: 20,
-            ),
+            Icon(Icons.auto_awesome_rounded, color: theme.accent, size: 18),
             const SizedBox(width: 8),
           ] else if (state.goal.type == LevelGoalType.comboMaster) ...[
-            const Icon(
-              Icons.flash_on_rounded,
-              color: Color(0xFFFF8523),
-              size: 20,
-            ),
+            Icon(Icons.flash_on_rounded, color: theme.accent, size: 18),
             const SizedBox(width: 8),
           ] else if (state.goal.type == LevelGoalType.clearJelly) ...[
             const Icon(
               Icons.ac_unit_rounded,
               color: Color(0xFF64D2FF),
-              size: 20,
+              size: 18,
             ),
             const SizedBox(width: 8),
           ],
@@ -727,31 +618,26 @@ class _GameViewState extends ConsumerState<GameView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
                   state.goal.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontFamily: 'BebasNeue',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w900,
-                    color: theme.primaryAccent,
-                    letterSpacing: 1.0,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: theme.textPrimary,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 4),
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(3),
                   child: LinearProgressIndicator(
                     value: state.goal.progress,
-                    minHeight: 6,
-                    backgroundColor: theme.surfaceDark,
+                    minHeight: 4,
+                    backgroundColor: theme.surfaceSubtle,
                     valueColor: AlwaysStoppedAnimation<Color>(
-                      state.goal.isCompleted
-                          ? const Color(0xFF4ECCA3)
-                          : theme.primaryAccent,
+                      state.goal.isCompleted ? theme.success : theme.accent,
                     ),
                   ),
                 ),
@@ -762,12 +648,10 @@ class _GameViewState extends ConsumerState<GameView> {
           Text(
             '${state.goal.currentValue}/${state.goal.targetValue}',
             style: TextStyle(
-              fontFamily: 'BebasNeue',
-              fontSize: 16,
-              fontWeight: FontWeight.w900,
-              color: state.goal.isCompleted
-                  ? const Color(0xFF4ECCA3)
-                  : theme.textPrimary,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: state.goal.isCompleted ? theme.success : theme.textPrimary,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],
@@ -791,221 +675,188 @@ class _GameViewState extends ConsumerState<GameView> {
         isWin && reward != null && reward.type != MilestoneRewardType.none;
 
     return Container(
-      color: Colors.transparent,
+      color: Colors.black.withValues(alpha: 0.45),
       child: Center(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 28.0),
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
           child: Container(
-            constraints: const BoxConstraints(maxWidth: 360),
-            padding: const EdgeInsets.all(18.0),
+            constraints: const BoxConstraints(maxWidth: 340),
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [theme.cardBg, theme.surfaceDark],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-              borderRadius: BorderRadius.circular(24),
+              color: theme.surface,
+              borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: isWin ? theme.cardBorder : const Color(0xFFFF4D4D),
-                width: 1.5,
+                color: isWin ? theme.border : theme.danger.withValues(alpha: 0.6),
+                width: 1,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: theme.shadowColor,
-                  blurRadius: 24,
-                  offset: const Offset(0, 12),
-                ),
-              ],
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (isWin) ...[
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(3, (index) {
-                      final earned = index < starsEarned;
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                        child: Icon(
-                          Icons.star_rounded,
-                          size: 32,
-                          color: earned
-                              ? theme.primaryAccent
-                              : theme.textSecondary.withValues(alpha: 0.3),
-                        ),
-                      );
-                    }),
-                  ),
-                  const SizedBox(height: 6),
-                ] else ...[
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFFF4D4D),
-                      shape: BoxShape.circle,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (isWin) ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(3, (index) {
+                        final earned = index < starsEarned;
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Icon(
+                            Icons.star_rounded,
+                            size: 28,
+                            color: earned
+                                ? theme.accent
+                                : theme.textSecondary.withValues(alpha: 0.25),
+                          ),
+                        );
+                      }),
                     ),
-                    child: const Icon(
-                      Icons.sentiment_dissatisfied_rounded,
-                      size: 34,
-                      color: Colors.white,
+                    const SizedBox(height: 10),
+                  ] else ...[
+                    Icon(
+                      Icons.close_rounded,
+                      size: 30,
+                      color: theme.danger,
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: theme.textPrimary,
                     ),
                   ),
-                  const SizedBox(height: 6),
-                ],
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontFamily: 'BebasNeue',
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                    color: theme.textPrimary,
-                    letterSpacing: 1.2,
-                    shadows: const [
-                      Shadow(
-                        offset: Offset(0, 2),
-                        blurRadius: 4.0,
-                        color: Colors.black54,
+                  const SizedBox(height: 4),
+                  Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, color: theme.textSecondary),
+                  ),
+                  if (hasSpecialReward) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: theme.textSecondary),
-                ),
-                if (hasSpecialReward) ...[
-                  const SizedBox(height: 10),
+                      decoration: BoxDecoration(
+                        color: theme.surfaceSubtle,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: theme.border, width: 1),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            reward.iconEmoji,
+                            style: const TextStyle(fontSize: 18),
+                          ),
+                          const SizedBox(width: 8),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                reward.title,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: theme.textPrimary,
+                                ),
+                              ),
+                              Text(
+                                reward.description,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: theme.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
+                      horizontal: 14,
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: theme.surfaceDark,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: theme.cardBorder, width: 1.2),
+                      color: theme.surfaceSubtle,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: theme.border, width: 1),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          reward.iconEmoji,
-                          style: const TextStyle(fontSize: 20),
-                        ),
-                        const SizedBox(width: 8),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              reward.title,
-                              style: TextStyle(
-                                fontFamily: 'BebasNeue',
-                                fontSize: 13,
-                                color: theme.primaryAccent,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            Text(
-                              reward.description,
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: theme.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                    child: Text(
+                      'Score: $score',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: theme.textPrimary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
-                ],
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: theme.surfaceDark,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: theme.cardBorder),
-                  ),
-                  child: Text(
-                    'FINAL SCORE: $score',
-                    style: TextStyle(
-                      fontFamily: 'BebasNeue',
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: theme.primaryAccent,
-                      letterSpacing: 1.0,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                if (widget.isTimeAttack)
-                  TangibleButton(
-                    text: 'PLAY AGAIN',
-                    height: 40,
-                    fontSize: 15,
-                    onPressed: () {
-                      _viewModel.initGame(level: 1, isTimeAttack: true);
-                    },
-                  )
-                else if (isWin)
-                  TangibleButton(
-                    text: 'NEXT LEVEL',
-                    height: 40,
-                    fontSize: 15,
-                    onPressed: () {
-                      _viewModel.initGame(level: currentLevel + 1);
-                    },
-                  )
-                else ...[
-                  TangibleButton(
-                    text: 'TRY AGAIN',
-                    height: 40,
-                    fontSize: 15,
-                    onPressed: () {
-                      _viewModel.initGame(level: currentLevel);
-                    },
-                  ),
-                  if (skipLevelEnabled) ...[
-                    const SizedBox(height: 8),
+                  const SizedBox(height: 16),
+                  if (widget.isTimeAttack)
                     TangibleButton(
-                      text: 'SKIP LEVEL',
-                      height: 40,
-                      fontSize: 15,
-                      onPressed: _viewModel.skipLevel,
+                      text: 'Play Again',
+                      height: 44,
+                      onPressed: () {
+                        _viewModel.initGame(level: 1, isTimeAttack: true);
+                      },
+                    )
+                  else if (isWin)
+                    TangibleButton(
+                      text: 'Next Level',
+                      height: 44,
+                      onPressed: () {
+                        _viewModel.initGame(level: currentLevel + 1);
+                      },
+                    )
+                  else ...[
+                    TangibleButton(
+                      text: 'TRY AGAIN',
+                      height: 44,
+                      onPressed: () {
+                        _viewModel.initGame(level: currentLevel);
+                      },
                     ),
+                    if (skipLevelEnabled) ...[
+                      const SizedBox(height: 8),
+                      TangibleButton(
+                        text: 'SKIP LEVEL',
+                        height: 44,
+                        onPressed: _viewModel.skipLevel,
+                      ),
+                    ],
                   ],
+                  const SizedBox(height: 8),
+                  TangibleButton(
+                    text: 'Home',
+                    isSecondary: true,
+                    height: 44,
+                    onPressed: () {
+                      Navigator.of(context).popUntil((route) => route.isFirst);
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  TangibleButton(
+                    text: 'Buy Me a Coffee',
+                    isSecondary: true,
+                    height: 44,
+                    onPressed: () {
+                      final uri = Uri.parse('https://ko-fi.com/sidhant947');
+                      launchUrl(
+                        uri,
+                        mode: LaunchMode.externalApplication,
+                      ).catchError((_) => false);
+                    },
+                  ),
                 ],
-                const SizedBox(height: 8),
-                TangibleButton(
-                  text: 'HOME',
-                  isSecondary: true,
-                  height: 40,
-                  fontSize: 15,
-                  onPressed: () {
-                    Navigator.of(context).popUntil((route) => route.isFirst);
-                  },
-                ),
-                const SizedBox(height: 8),
-                TangibleButton(
-                  text: 'BUY ME A COFFEE',
-                  isSecondary: true,
-                  height: 40,
-                  fontSize: 15,
-                  onPressed: () {
-                    final Uri url = Uri.parse('https://ko-fi.com/sidhant947');
-                    launchUrl(
-                      url,
-                      mode: LaunchMode.externalApplication,
-                    ).catchError((_) => false);
-                  },
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -1016,8 +867,12 @@ class _GameViewState extends ConsumerState<GameView> {
 
 class _ComboBannerWidget extends StatefulWidget {
   final int comboCount;
+  final AppThemeSkin theme;
 
-  const _ComboBannerWidget({required this.comboCount});
+  const _ComboBannerWidget({
+    required this.comboCount,
+    required this.theme,
+  });
 
   @override
   State<_ComboBannerWidget> createState() => _ComboBannerWidgetState();
@@ -1031,11 +886,11 @@ class _ComboBannerWidgetState extends State<_ComboBannerWidget>
   String _text = '';
 
   static const _phrases = [
-    'SWEET!',
-    'TASTY!',
-    'DELICIOUS!',
-    'DIVINE!',
-    'UNBELIEVABLE!',
+    'Nice',
+    'Great',
+    'Sweet',
+    'Brilliant',
+    'Unstoppable',
   ];
 
   @override
@@ -1043,23 +898,20 @@ class _ComboBannerWidgetState extends State<_ComboBannerWidget>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1200),
+      duration: const Duration(milliseconds: 1000),
     );
     _scaleAnimation = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween(
-          begin: 0.5,
-          end: 1.1,
-        ).chain(CurveTween(curve: Curves.easeOutBack)),
+        tween: Tween(begin: 0.85, end: 1.05)
+            .chain(CurveTween(curve: Curves.easeOut)),
         weight: 30,
       ),
-      TweenSequenceItem(tween: Tween(begin: 1.1, end: 1.0), weight: 40),
-      TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.2), weight: 30),
+      TweenSequenceItem(tween: Tween(begin: 1.05, end: 1.0), weight: 70),
     ]).animate(_controller);
 
     _opacityAnimation = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween(begin: 0.0, end: 1.0), weight: 25),
-      TweenSequenceItem(tween: ConstantTween(1.0), weight: 45),
+      TweenSequenceItem(tween: Tween(begin: 0.0, end: 1.0), weight: 20),
+      TweenSequenceItem(tween: ConstantTween(1.0), weight: 50),
       TweenSequenceItem(tween: Tween(begin: 1.0, end: 0.0), weight: 30),
     ]).animate(_controller);
 
@@ -1077,7 +929,7 @@ class _ComboBannerWidgetState extends State<_ComboBannerWidget>
   }
 
   void _trigger(int combo) {
-    _text = _phrases[min(combo - 2, _phrases.length - 1)];
+    _text = '${_phrases[min(combo - 2, _phrases.length - 1)]} · ${combo}x';
     _controller.forward(from: 0.0);
   }
 
@@ -1092,7 +944,7 @@ class _ComboBannerWidgetState extends State<_ComboBannerWidget>
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
-        if (_controller.isDismissed || _opacityAnimation.value <= 0.0) {
+        if (_controller.isDismissed || _text.isEmpty) {
           return const SizedBox.shrink();
         }
         return Opacity(
@@ -1101,24 +953,11 @@ class _ComboBannerWidgetState extends State<_ComboBannerWidget>
             scale: _scaleAnimation.value,
             child: Text(
               _text,
-              style: const TextStyle(
-                fontFamily: 'BebasNeue',
-                fontSize: 32,
-                fontWeight: FontWeight.w900,
-                color: Color(0xFFFFCE31),
-                letterSpacing: 3.0,
-                shadows: [
-                  Shadow(
-                    blurRadius: 10,
-                    color: Colors.black87,
-                    offset: Offset(0, 3),
-                  ),
-                  Shadow(
-                    blurRadius: 20,
-                    color: Color(0x66FFCE31),
-                    offset: Offset(0, 0),
-                  ),
-                ],
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: widget.theme.accent,
+                letterSpacing: 0.4,
               ),
             ),
           ),
@@ -1169,36 +1008,31 @@ class _ConfettiCelebrationWidgetState extends State<_ConfettiCelebrationWidget>
   late final AnimationController _controller;
   late final List<_ConfettiParticle> _particles;
   static const _colors = [
-    Color(0xFFFFD700),
-    Color(0xFFFF4081),
-    Color(0xFF00E5FF),
-    Color(0xFF76FF03),
-    Color(0xFFFF9100),
-    Color(0xFFE040FB),
-    Color(0xFFFF5252),
-    Color(0xFF00B0FF),
-    Color(0xFFFFEA00),
-    Color(0xFF69F0AE),
+    Color(0xFFFF6B4A),
+    Color(0xFF4ECCA3),
+    Color(0xFF64D2FF),
+    Color(0xFFFFD13B),
+    Color(0xFFF4F4F5),
   ];
 
   @override
   void initState() {
     super.initState();
     final random = Random();
-    _particles = List.generate(130, (index) {
+    _particles = List.generate(90, (index) {
       double startX;
       double startY;
       double vx;
       double vy;
 
-      if (index < 45) {
+      if (index < 30) {
         startX = 0.05 + (random.nextDouble() * 0.1);
         startY = 0.95;
         final angle = -(pi * 0.15 + random.nextDouble() * pi * 0.35);
         final speed = 450.0 + random.nextDouble() * 550.0;
         vx = cos(angle) * speed;
         vy = sin(angle) * speed;
-      } else if (index < 90) {
+      } else if (index < 60) {
         startX = 0.85 + (random.nextDouble() * 0.1);
         startY = 0.95;
         final angle = -(pi * 0.5 + random.nextDouble() * pi * 0.35);
@@ -1219,7 +1053,7 @@ class _ConfettiCelebrationWidgetState extends State<_ConfettiCelebrationWidget>
         vy: vy,
         rotation: random.nextDouble() * 2 * pi,
         rotationSpeed: (random.nextDouble() - 0.5) * 14.0,
-        size: 6.0 + random.nextDouble() * 8.0,
+        size: 5.0 + random.nextDouble() * 6.0,
         color: _colors[random.nextInt(_colors.length)],
         shape: random.nextInt(3),
         swaySpeed: 2.0 + random.nextDouble() * 6.0,
@@ -1229,7 +1063,7 @@ class _ConfettiCelebrationWidgetState extends State<_ConfettiCelebrationWidget>
 
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 3200),
+      duration: const Duration(milliseconds: 2800),
     )..forward();
   }
 
