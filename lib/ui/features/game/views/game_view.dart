@@ -585,6 +585,10 @@ class _GameViewState extends ConsumerState<GameView> {
     required GameStateModel state,
     required AppThemeSkin theme,
   }) {
+    final projectedStars = state.levelConfig == null
+        ? 0
+        : _viewModel.calculateStars(state.score, isWin: true);
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
@@ -619,15 +623,32 @@ class _GameViewState extends ConsumerState<GameView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  state.goal.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: theme.textPrimary,
-                  ),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        state.goal.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: theme.textPrimary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    ...List.generate(3, (index) {
+                      final earned = index < projectedStars;
+                      return Icon(
+                        Icons.star_rounded,
+                        size: 13,
+                        color: earned
+                            ? theme.accent
+                            : theme.textSecondary.withValues(alpha: 0.25),
+                      );
+                    }),
+                  ],
                 ),
                 const SizedBox(height: 4),
                 ClipRRect(

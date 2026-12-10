@@ -401,13 +401,7 @@ class Match3Game extends FlameGame {
     }
 
     final accentColor = themeSkin?.accent ?? const Color(0xFFFF6B4A);
-    final cellBgColor =
-        themeSkin?.surface.withValues(alpha: 0.72) ??
-        Colors.white.withValues(alpha: 0.05);
 
-    final cellBgPaint = Paint()
-      ..color = cellBgColor
-      ..style = PaintingStyle.fill;
     final selectedCellPaint = Paint()
       ..color = accentColor.withValues(alpha: 0.35)
       ..style = PaintingStyle.fill;
@@ -435,18 +429,20 @@ class Match3Game extends FlameGame {
         final isSelected = selectedRow == r && selectedCol == c;
         final hasJelly = viewModel.state.jellyTiles.contains('${r}_$c');
 
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(cellRect, const Radius.circular(10)),
-          isSelected
-              ? selectedCellPaint
-              : (hasJelly ? jellyBgPaint : cellBgPaint),
-        );
         if (isSelected) {
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(cellRect, const Radius.circular(10)),
+            selectedCellPaint,
+          );
           canvas.drawRRect(
             RRect.fromRectAndRadius(cellRect, const Radius.circular(10)),
             selectedBorderPaint,
           );
         } else if (hasJelly) {
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(cellRect, const Radius.circular(10)),
+            jellyBgPaint,
+          );
           canvas.drawRRect(
             RRect.fromRectAndRadius(cellRect, const Radius.circular(10)),
             jellyBorderPaint,

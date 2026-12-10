@@ -53,6 +53,12 @@ class HowToPlayView extends ConsumerWidget {
         description:
             'Adventure (level goals), Time Attack (30s sprint), Zen (no limits), and Twist (rotate 2x2 clusters).',
       ),
+      (
+        emoji: '🌟',
+        title: 'Earning Stars',
+        description:
+            'Level Goals (Score, Fruit Harvest, Specials, Combo Cascades, Clear Frost): Completing the goal guarantees 1 star. Earn 2 or 3 stars by reaching higher score milestones OR finishing early — 20%+ moves/time left for 2 stars, 40%+ left for 3 stars.\nTime Attack: Stars are awarded purely by final score.\nZen & Twist: Endless modes with no star ratings.',
+      ),
     ];
 
     return Scaffold(

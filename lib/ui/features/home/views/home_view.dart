@@ -64,149 +64,6 @@ class _HomeViewState extends ConsumerState<HomeView> {
     }
   }
 
-  void _showGameModesSheet(BuildContext context, AppThemeSkin theme) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) {
-        return Container(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          decoration: BoxDecoration(
-            color: theme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-            border: Border(
-              top: BorderSide(color: theme.border, width: 1),
-            ),
-          ),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 16),
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: theme.border,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                Text(
-                  'Game Modes',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: theme.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _modeTile(
-                  theme: theme,
-                  title: 'Time Attack',
-                  subtitle: '30-second high-score sprint',
-                  icon: Icons.timer_outlined,
-                  onTap: () {
-                    Navigator.pop(sheetContext);
-                    _openRoute(
-                      const GameView(levelNumber: 1, isTimeAttack: true),
-                    );
-                  },
-                ),
-                const SizedBox(height: 8),
-                _modeTile(
-                  theme: theme,
-                  title: 'Zen Mode',
-                  subtitle: 'No moves limit, no timer',
-                  icon: Icons.spa_outlined,
-                  onTap: () {
-                    Navigator.pop(sheetContext);
-                    _openRoute(
-                      const GameView(levelNumber: 1, isZenMode: true),
-                    );
-                  },
-                ),
-                const SizedBox(height: 8),
-                _modeTile(
-                  theme: theme,
-                  title: 'Twist Mode',
-                  subtitle: 'Rotate 2x2 clusters to match',
-                  icon: Icons.rotate_right_rounded,
-                  onTap: () {
-                    Navigator.pop(sheetContext);
-                    _openRoute(
-                      const GameView(levelNumber: 1, isTwistMode: true),
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _modeTile({
-    required AppThemeSkin theme,
-    required String title,
-    required String subtitle,
-    required IconData icon,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: theme.surfaceSubtle,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: theme.border, width: 1),
-          ),
-          child: Row(
-            children: [
-              Icon(icon, size: 20, color: theme.textPrimary),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: theme.textPrimary,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: theme.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 18,
-                color: theme.textSecondary,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _heroTile({
     required int offset,
     required AppThemeSkin theme,
@@ -345,9 +202,30 @@ class _HomeViewState extends ConsumerState<HomeView> {
               ),
               const SizedBox(height: 10),
               TangibleButton(
-                text: 'Modes',
+                text: 'Time Attack',
+                icon: Icons.timer_outlined,
                 isSecondary: true,
-                onPressed: () => _showGameModesSheet(context, theme),
+                onPressed: () => _openRoute(
+                  const GameView(levelNumber: 1, isTimeAttack: true),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TangibleButton(
+                text: 'Zen Mode',
+                icon: Icons.spa_outlined,
+                isSecondary: true,
+                onPressed: () => _openRoute(
+                  const GameView(levelNumber: 1, isZenMode: true),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TangibleButton(
+                text: 'Twist Mode',
+                icon: Icons.rotate_right_rounded,
+                isSecondary: true,
+                onPressed: () => _openRoute(
+                  const GameView(levelNumber: 1, isTwistMode: true),
+                ),
               ),
               const SizedBox(height: 14),
               Row(
