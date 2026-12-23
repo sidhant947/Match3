@@ -208,8 +208,9 @@ class _GameViewState extends ConsumerState<GameView> {
       builder: (context, constraints) {
         final twistHeight = showBottomTwistButton ? 58.0 : 0.0;
         final bannerHeight = showComboBanner ? 28.0 : 0.0;
+        final hintHeight = state.goal.description.isNotEmpty ? 28.0 : 0.0;
         final maxBoardHeight =
-            constraints.maxHeight - twistHeight - bannerHeight - 8.0;
+            constraints.maxHeight - twistHeight - bannerHeight - hintHeight - 8.0;
         final maxBoardWidth = constraints.maxWidth - 16.0;
         final boardDimension = max(0.0, min(maxBoardWidth, maxBoardHeight));
 
@@ -263,6 +264,24 @@ class _GameViewState extends ConsumerState<GameView> {
                 child: GameWidget(game: _game),
               ),
             ),
+            if (hintHeight > 0)
+              SizedBox(
+                height: hintHeight,
+                width: boardDimension,
+                child: Center(
+                  child: Text(
+                    state.goal.description,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: theme.textSecondary,
+                    ),
+                  ),
+                ),
+              ),
             if (showBottomTwistButton) ...[
               const SizedBox(height: 10),
               SizedBox(

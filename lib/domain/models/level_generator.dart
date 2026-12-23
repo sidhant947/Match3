@@ -76,7 +76,7 @@ class LevelGenerator {
   static const int chapterSize = 25;
   static const int maxDefinedLevels = 5000;
 
-  static LevelConfig generate(int levelNumber, {bool isZenMode = false, int rows = 8, int cols = 8, List<String>? activeFruits, bool disableTimedChallenges = false}) {
+  static LevelConfig generate(int levelNumber, {bool isZenMode = false, int rows = 8, int cols = 8, List<String>? activeFruits, bool disableTimedChallenges = false, int? fruitVarietyCount}) {
     final fruits = (activeFruits != null && activeFruits.length >= 4) ? activeFruits : allFruits;
     if (isZenMode) {
       return LevelConfig(
@@ -95,7 +95,7 @@ class LevelGenerator {
         star1Score: 1000,
         star2Score: 3000,
         star3Score: 6000,
-        fruitVarietyCount: 5,
+        fruitVarietyCount: fruitVarietyCount ?? 5,
         jellyTiles: const {},
         frozenTiles: const {},
         crateTiles: const {},

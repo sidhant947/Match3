@@ -91,6 +91,11 @@ class ProgressRepository extends ChangeNotifier {
     await saveProgress(current.copyWith(skipLevelEnabled: enabled));
   }
 
+  Future<void> setRandomModeVarietyEnabled(bool enabled) async {
+    final current = await getProgress();
+    await saveProgress(current.copyWith(randomModeVarietyEnabled: enabled));
+  }
+
   Future<void> skipLevel(int levelNumber) async {
     final current = await getProgress();
     final updated = current.skipLevel(levelNumber);

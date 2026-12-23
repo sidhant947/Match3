@@ -253,8 +253,9 @@ class Match3Game extends FlameGame {
   }
 
   void handleTapAt(Offset localPosition) {
-    if (cellSize <= 0 || viewModel.isProcessing || viewModel.state.isGameOver)
+    if (cellSize <= 0 || viewModel.isProcessing || viewModel.state.isGameOver) {
       return;
+    }
     viewModel.clearHints();
 
     if (viewModel.isTwistMode) {
@@ -269,6 +270,12 @@ class Match3Game extends FlameGame {
         row < viewModel.state.rows &&
         col >= 0 &&
         col < viewModel.state.cols) {
+      final tappedTile = viewModel.state.getTile(row, col);
+      if (tappedTile == null || !tappedTile.canSwap) {
+        selectedRow = null;
+        selectedCol = null;
+        return;
+      }
       if (selectedRow == null || selectedCol == null) {
         selectedRow = row;
         selectedCol = col;
@@ -298,8 +305,9 @@ class Match3Game extends FlameGame {
   }
 
   void handleTwistDrag(Offset localPosition) {
-    if (cellSize <= 0 || viewModel.isProcessing || viewModel.state.isGameOver)
+    if (cellSize <= 0 || viewModel.isProcessing || viewModel.state.isGameOver) {
       return;
+    }
     viewModel.clearHints();
     final c = ((localPosition.dx - startX) / cellSize - 1).round().clamp(
       0,
@@ -346,8 +354,9 @@ class Match3Game extends FlameGame {
   }
 
   void twistCurrent() {
-    if (cellSize <= 0 || viewModel.isProcessing || viewModel.state.isGameOver)
+    if (cellSize <= 0 || viewModel.isProcessing || viewModel.state.isGameOver) {
       return;
+    }
     viewModel.clearHints();
     _rotatorComponent?.spinAngle = 2 * pi;
     HapticService.mediumImpact();
@@ -356,8 +365,9 @@ class Match3Game extends FlameGame {
 
   void handleSwipeAt(Offset startPos, Offset endPos) {
     if (viewModel.isTwistMode) return;
-    if (cellSize <= 0 || viewModel.isProcessing || viewModel.state.isGameOver)
+    if (cellSize <= 0 || viewModel.isProcessing || viewModel.state.isGameOver) {
       return;
+    }
     viewModel.clearHints();
 
     selectedRow = null;
@@ -369,8 +379,9 @@ class Match3Game extends FlameGame {
     if (row < 0 ||
         row >= viewModel.state.rows ||
         col < 0 ||
-        col >= viewModel.state.cols)
+        col >= viewModel.state.cols) {
       return;
+    }
 
     final dx = endPos.dx - startPos.dx;
     final dy = endPos.dy - startPos.dy;
@@ -388,6 +399,14 @@ class Match3Game extends FlameGame {
         targetRow < viewModel.state.rows &&
         targetCol >= 0 &&
         targetCol < viewModel.state.cols) {
+      final sourceTile = viewModel.state.getTile(row, col);
+      final targetTile = viewModel.state.getTile(targetRow, targetCol);
+      if (sourceTile == null ||
+          targetTile == null ||
+          !sourceTile.canSwap ||
+          !targetTile.canSwap) {
+        return;
+      }
       HapticService.lightImpact();
       viewModel.swapTiles(row, col, targetRow, targetCol);
     }

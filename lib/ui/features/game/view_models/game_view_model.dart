@@ -77,6 +77,10 @@ class GameViewModel extends ChangeNotifier {
       cols: 8,
       activeFruits: userProgress.activeEmojiSet,
       disableTimedChallenges: userProgress.disableTimedChallenges,
+      fruitVarietyCount:
+          ((isZenMode || isTimeAttack) && userProgress.randomModeVarietyEnabled)
+              ? 7 + _random.nextInt(4)
+              : null,
     );
     _currentGoal = isTimeAttack
         ? const LevelGoal(
@@ -363,8 +367,9 @@ class GameViewModel extends ChangeNotifier {
         final tBL = _tileAt(tiles, r + 1, c);
 
         if (tTL == null || tTR == null || tBR == null || tBL == null) continue;
-        if (!tTL.canSwap || !tTR.canSwap || !tBR.canSwap || !tBL.canSwap)
+        if (!tTL.canSwap || !tTR.canSwap || !tBR.canSwap || !tBL.canSwap) {
           continue;
+        }
 
         var sim = tiles.map((t) {
           if (t.id == tTL.id) return t.copyWith(row: r, col: c + 1);
@@ -406,8 +411,9 @@ class GameViewModel extends ChangeNotifier {
 
   Future<bool> rotateClusterClockwise(int r, int c) async {
     if (_isProcessing || _state.isGameOver) return false;
-    if (r < 0 || r >= _state.rows - 1 || c < 0 || c >= _state.cols - 1)
+    if (r < 0 || r >= _state.rows - 1 || c < 0 || c >= _state.cols - 1) {
       return false;
+    }
 
     _hintTimer?.cancel();
     _isProcessing = true;
@@ -419,10 +425,12 @@ class GameViewModel extends ChangeNotifier {
       final tBR = _state.getTile(r + 1, c + 1);
       final tBL = _state.getTile(r + 1, c);
 
-      if (tTL == null || tTR == null || tBR == null || tBL == null)
+      if (tTL == null || tTR == null || tBR == null || tBL == null) {
         return false;
-      if (!tTL.canSwap || !tTR.canSwap || !tBR.canSwap || !tBL.canSwap)
+      }
+      if (!tTL.canSwap || !tTR.canSwap || !tBR.canSwap || !tBL.canSwap) {
         return false;
+      }
 
       final rotatedTiles = _state.tiles.map((tile) {
         if (tile.id == tTL.id) {
@@ -502,8 +510,9 @@ class GameViewModel extends ChangeNotifier {
     int cols,
   ) {
     if (!t1.canSwap || !t2.canSwap) return false;
-    if (t1.type == TileType.colorBomb || t2.type == TileType.colorBomb)
+    if (t1.type == TileType.colorBomb || t2.type == TileType.colorBomb) {
       return true;
+    }
     if (t1.type != TileType.normal && t2.type != TileType.normal) return true;
 
     final simulated = tiles.map((t) {
@@ -517,8 +526,9 @@ class GameViewModel extends ChangeNotifier {
   }
 
   bool _isSpecialCombination(TileModel t1, TileModel t2) {
-    if (t1.type == TileType.colorBomb || t2.type == TileType.colorBomb)
+    if (t1.type == TileType.colorBomb || t2.type == TileType.colorBomb) {
       return true;
+    }
     if (t1.type != TileType.normal && t2.type != TileType.normal) return true;
     return false;
   }
@@ -533,7 +543,7 @@ class GameViewModel extends ChangeNotifier {
     try {
       final tile1 = _state.getTile(r1, c1);
       final tile2 = _state.getTile(r2, c2);
-      if (tile1 == null || tile2 == null) {
+      if (tile1 == null || tile2 == null || !tile1.canSwap || !tile2.canSwap) {
         return false;
       }
 
@@ -660,21 +670,26 @@ class GameViewModel extends ChangeNotifier {
       );
     }
 
-    final toDestroyList = toDestroy.toList();
+    final resolvedDestroy = _resolveExplosions(
+      toDestroy.toList(),
+      _state.tiles,
+      alreadyTriggeredIds: {t1.id, t2.id},
+    );
+    final resolvedDestroyIds = resolvedDestroy.map((t) => t.id).toSet();
     final remainingJelly = Set<String>.from(_state.jellyTiles);
     int clearedJelly = 0;
-    for (final t in toDestroyList) {
+    for (final t in resolvedDestroy) {
       final key = '${t.row}_${t.col}';
       if (remainingJelly.remove(key)) {
         clearedJelly++;
       }
     }
 
-    final scoreAdded = toDestroyList.length * 60;
+    final scoreAdded = resolvedDestroy.length * 60;
     final newScore = _state.score + scoreAdded;
     _updateGoalProgress(
       scoreAdded: scoreAdded,
-      clearedTiles: toDestroyList,
+      clearedTiles: resolvedDestroy,
       specialsCreatedCount: 0,
       isCombo: _state.comboCount > 0,
       clearedJellyCount: clearedJelly,
@@ -682,7 +697,7 @@ class GameViewModel extends ChangeNotifier {
 
     final stars = calculateStars(newScore);
     final remaining = _state.tiles
-        .where((t) => !toDestroy.any((d) => d.id == t.id))
+        .where((t) => !resolvedDestroyIds.contains(t.id))
         .toList();
 
     _state = _state.copyWith(
@@ -1011,15 +1026,32 @@ class GameViewModel extends ChangeNotifier {
     return ScanResult(matched: matched.toList(), specials: specials);
   }
 
+  void setTilesForTest(List<TileModel> tiles) {
+    _state = _state.copyWith(tiles: tiles);
+  }
+
+  List<TileModel> resolveExplosions(
+    List<TileModel> initialMatches,
+    List<TileModel> allTiles, {
+    Set<String> alreadyTriggeredIds = const {},
+  }) => _resolveExplosions(
+    initialMatches,
+    allTiles,
+    alreadyTriggeredIds: alreadyTriggeredIds,
+  );
+
   List<TileModel> _resolveExplosions(
     List<TileModel> initialMatches,
-    List<TileModel> allTiles,
-  ) {
+    List<TileModel> allTiles, {
+    Set<String> alreadyTriggeredIds = const {},
+  }) {
     final exploded = <TileModel>{...initialMatches};
-    final queue = List<TileModel>.from(initialMatches);
+    final queue = List<TileModel>.from(exploded);
 
     while (queue.isNotEmpty) {
       final current = queue.removeLast();
+      if (alreadyTriggeredIds.contains(current.id)) continue;
+
       if (current.type == TileType.stripedHorizontal) {
         final rowTiles = allTiles.where(
           (t) => t.row == current.row && !exploded.contains(t),
@@ -1046,6 +1078,26 @@ class GameViewModel extends ChangeNotifier {
         for (final t in blastRadius) {
           exploded.add(t);
           queue.add(t);
+        }
+      } else if (current.type == TileType.colorBomb) {
+        final candidates = allTiles
+            .where(
+              (t) =>
+                  t.type != TileType.colorBomb &&
+                  t.type != TileType.crate &&
+                  !exploded.contains(t),
+            )
+            .toList();
+        if (candidates.isNotEmpty) {
+          final targetEmoji =
+              candidates[_random.nextInt(candidates.length)].emoji;
+          final colorTiles = allTiles.where(
+            (t) => t.emoji == targetEmoji && !exploded.contains(t),
+          );
+          for (final t in colorTiles) {
+            exploded.add(t);
+            queue.add(t);
+          }
         }
       }
     }

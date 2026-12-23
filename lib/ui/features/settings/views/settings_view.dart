@@ -552,6 +552,16 @@ class SettingsView extends ConsumerWidget {
                         },
                         theme: theme,
                       ),
+                      _toggleRow(
+                        title: 'More Tile Variety',
+                        subtitle: '7–10 random icons in Zen & Time Attack',
+                        value: progress.randomModeVarietyEnabled,
+                        onChanged: (val) {
+                          if (val) HapticService.lightImpact();
+                          progressRepo.setRandomModeVarietyEnabled(val);
+                        },
+                        theme: theme,
+                      ),
                     ],
                   ),
                   _sectionLabel('ABOUT', theme),
