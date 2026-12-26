@@ -618,10 +618,18 @@ class _GameViewState extends ConsumerState<GameView> {
       child: Row(
         children: [
           if (state.goal.targetFruitEmoji != null) ...[
-            Text(
-              state.goal.targetFruitEmoji!,
-              style: const TextStyle(fontSize: 18),
-            ),
+            if (state.goal.targetFruitEmoji!.startsWith('assets/'))
+              Image.asset(
+                state.goal.targetFruitEmoji!,
+                width: 20,
+                height: 20,
+                fit: BoxFit.contain,
+              )
+            else
+              Text(
+                state.goal.targetFruitEmoji!,
+                style: const TextStyle(fontSize: 18),
+              ),
             const SizedBox(width: 8),
           ] else if (state.goal.type == LevelGoalType.createSpecials) ...[
             Icon(Icons.auto_awesome_rounded, color: theme.accent, size: 18),

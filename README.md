@@ -12,6 +12,10 @@ An elegant, minimal, and open-source Match-3 puzzle game built using Flutter. Th
 - **Completely Offline**: Fully functional offline. Ideal for commutes, travel, or areas with low connectivity.
 - **Infinite Levels**: Endless puzzle challenges with procedurally generated configurations.
 
+## Credits
+
+- Tile image packs by [@duarteframos](https://github.com/duarteframos).
+
 ## License
 
 Licensed under the GNU General Public License v3.0 (GPL-3.0).

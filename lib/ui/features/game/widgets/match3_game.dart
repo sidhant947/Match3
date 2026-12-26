@@ -1,4 +1,6 @@
 import 'dart:math';
+import 'dart:ui' as ui;
+import 'package:flame/cache.dart';
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,10 +28,32 @@ class Match3Game extends FlameGame {
   double _trauma = 0.0;
   double _hitStopTimer = 0.0;
   final Random _random = Random();
+  final Images _packImages = Images(prefix: '');
 
   AppThemeSkin? themeSkin;
 
   Match3Game({required this.viewModel, this.themeSkin});
+
+  ui.Image? getPackImage(String path) {
+    if (!path.startsWith('assets/')) return null;
+    if (_packImages.containsKey(path)) {
+      return _packImages.fromCache(path);
+    }
+    _packImages.load(path);
+    return null;
+  }
+
+  Future<void> _preloadPackImages() async {
+    final progress = viewModel.progressRepository.cachedProgress;
+    final paths = <String>{
+      ...progress.activeEmojiSet,
+      progress.activeCrate,
+      progress.activeColorBomb,
+    }.where((p) => p.startsWith('assets/')).toList();
+    if (paths.isNotEmpty) {
+      await _packImages.loadAll(paths);
+    }
+  }
 
   @override
   Color backgroundColor() => Colors.transparent;
@@ -37,6 +61,7 @@ class Match3Game extends FlameGame {
   @override
   Future<void> onLoad() async {
     super.onLoad();
+    await _preloadPackImages();
     _layoutGrid();
     _syncWithViewModel();
     viewModel.addListener(_syncWithViewModel);
@@ -624,23 +649,46 @@ class FruitComponent extends PositionComponent {
       canvas.drawCircle(Offset.zero, size.x * 0.44, glowPaint);
     }
 
-    final tp = TextPainter(
-      text: TextSpan(
-        text: emoji,
-        style: TextStyle(
-          fontSize: max(1.0, size.x * 0.72),
-          fontFamilyFallback: const [
-            'Noto Color Emoji',
-            'Apple Color Emoji',
-            'Segoe UI Emoji',
-            'JoyPixels',
-          ],
+    final packImg = game?.getPackImage(emoji);
+    if (packImg != null) {
+      final dst = Rect.fromCenter(
+        center: Offset.zero,
+        width: size.x * 0.82,
+        height: size.y * 0.82,
+      );
+      final src = Rect.fromLTWH(
+        0,
+        0,
+        packImg.width.toDouble(),
+        packImg.height.toDouble(),
+      );
+      canvas.drawImageRect(
+        packImg,
+        src,
+        dst,
+        Paint()
+          ..color = Colors.white.withValues(alpha: opacity.clamp(0.0, 1.0))
+          ..filterQuality = FilterQuality.medium,
+      );
+    } else {
+      final tp = TextPainter(
+        text: TextSpan(
+          text: emoji,
+          style: TextStyle(
+            fontSize: max(1.0, size.x * 0.72),
+            fontFamilyFallback: const [
+              'Noto Color Emoji',
+              'Apple Color Emoji',
+              'Segoe UI Emoji',
+              'JoyPixels',
+            ],
+          ),
         ),
-      ),
-      textDirection: TextDirection.ltr,
-    );
-    tp.layout();
-    tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
+        textDirection: TextDirection.ltr,
+      );
+      tp.layout();
+      tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
+    }
 
     if (isFrozen) {
       final iceFill = Paint()
@@ -836,6 +884,31 @@ class ParticleComponent extends PositionComponent {
   @override
   void render(Canvas canvas) {
     if (opacity <= 0 || scaleVal <= 0 || size.x <= 0) return;
+    final game = parent is Match3Game ? (parent as Match3Game) : null;
+    final packImg = game?.getPackImage(emoji);
+    if (packImg != null) {
+      final drawSize = max(1.0, size.x * scaleVal);
+      final dst = Rect.fromCenter(
+        center: Offset.zero,
+        width: drawSize,
+        height: drawSize,
+      );
+      final src = Rect.fromLTWH(
+        0,
+        0,
+        packImg.width.toDouble(),
+        packImg.height.toDouble(),
+      );
+      canvas.drawImageRect(
+        packImg,
+        src,
+        dst,
+        Paint()
+          ..color = Colors.white.withValues(alpha: opacity.clamp(0.0, 1.0))
+          ..filterQuality = FilterQuality.medium,
+      );
+      return;
+    }
     final tp = TextPainter(
       text: TextSpan(
         text: emoji,

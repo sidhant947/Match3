@@ -158,10 +158,27 @@ class SettingsView extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 3),
-                  Text(
-                    emojis.take(6).join(' '),
-                    style: const TextStyle(fontSize: 17),
-                  ),
+                  if (emojis.isNotEmpty && emojis.first.startsWith('assets/'))
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final path in emojis.take(6))
+                          Padding(
+                            padding: const EdgeInsets.only(right: 5),
+                            child: Image.asset(
+                              path,
+                              width: 20,
+                              height: 20,
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                      ],
+                    )
+                  else
+                    Text(
+                      emojis.take(6).join(' '),
+                      style: const TextStyle(fontSize: 17),
+                    ),
                 ],
               ),
             ),
@@ -187,13 +204,15 @@ class SettingsView extends ConsumerWidget {
     required String subtitle,
     required String emoji,
     required AppThemeSkin theme,
-    required VoidCallback onTap,
+    VoidCallback? onTap,
   }) {
     return InkWell(
-      onTap: () {
-        HapticService.lightImpact();
-        onTap();
-      },
+      onTap: onTap == null
+          ? null
+          : () {
+              HapticService.lightImpact();
+              onTap();
+            },
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
@@ -230,14 +249,18 @@ class SettingsView extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: theme.border, width: 1),
               ),
-              child: Text(emoji, style: const TextStyle(fontSize: 18)),
+              child: emoji.startsWith('assets/')
+                  ? Image.asset(emoji, width: 22, height: 22, fit: BoxFit.contain)
+                  : Text(emoji, style: const TextStyle(fontSize: 18)),
             ),
-            const SizedBox(width: 8),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: 18,
-              color: theme.textSecondary,
-            ),
+            if (onTap != null) ...[
+              const SizedBox(width: 8),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: theme.textSecondary,
+              ),
+            ],
           ],
         ),
       ),
@@ -458,33 +481,55 @@ class SettingsView extends ConsumerWidget {
                       ),
                     ],
                   ),
+                  _sectionLabel('IMAGE PACKS', theme),
+                  _groupCard(
+                    theme: theme,
+                    children: [
+                      for (final entry in UserProgress.imagePackMeta.entries)
+                        _emojiPresetRow(
+                          title: entry.value.label,
+                          emojis: UserProgress.presetMap[entry.key]!,
+                          isSelected: currentPreset == entry.key,
+                          theme: theme,
+                          onTap: () => progressRepo.setEmojiPreset(entry.key),
+                        ),
+                    ],
+                  ),
                   _sectionLabel('SPECIAL PIECES', theme),
                   _groupCard(
                     theme: theme,
                     children: [
                       _specialPieceRow(
                         title: 'Crate Tile',
-                        subtitle: 'Obstacle tile appearance',
-                        emoji: progress.crateEmoji,
+                        subtitle: progress.isImagePack
+                            ? 'Included with selected image pack'
+                            : 'Obstacle tile appearance',
+                        emoji: progress.activeCrate,
                         theme: theme,
-                        onTap: () => _showSingleEmojiPickerSheet(
-                          context,
-                          'Crate Tile',
-                          progress.crateEmoji,
-                          progressRepo.setCrateEmoji,
-                        ),
+                        onTap: progress.isImagePack
+                            ? null
+                            : () => _showSingleEmojiPickerSheet(
+                                  context,
+                                  'Crate Tile',
+                                  progress.crateEmoji,
+                                  progressRepo.setCrateEmoji,
+                                ),
                       ),
                       _specialPieceRow(
                         title: 'Color Bomb',
-                        subtitle: '5-match special piece appearance',
-                        emoji: progress.colorBombEmoji,
+                        subtitle: progress.isImagePack
+                            ? 'Included with selected image pack'
+                            : '5-match special piece appearance',
+                        emoji: progress.activeColorBomb,
                         theme: theme,
-                        onTap: () => _showSingleEmojiPickerSheet(
-                          context,
-                          'Color Bomb',
-                          progress.colorBombEmoji,
-                          progressRepo.setColorBombEmoji,
-                        ),
+                        onTap: progress.isImagePack
+                            ? null
+                            : () => _showSingleEmojiPickerSheet(
+                                  context,
+                                  'Color Bomb',
+                                  progress.colorBombEmoji,
+                                  progressRepo.setColorBombEmoji,
+                                ),
                       ),
                     ],
                   ),
@@ -574,6 +619,13 @@ class SettingsView extends ConsumerWidget {
                         theme: theme,
                         onTap: () =>
                             _launchUrl('https://github.com/sidhant947/Match3'),
+                      ),
+                      _linkRow(
+                        title: 'Image Packs by @duarteframos',
+                        icon: Icons.palette_outlined,
+                        theme: theme,
+                        onTap: () =>
+                            _launchUrl('https://github.com/duarteframos'),
                       ),
                       _linkRow(
                         title: 'Support on Ko-fi',

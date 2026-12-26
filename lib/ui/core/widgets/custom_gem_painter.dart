@@ -62,6 +62,9 @@ class GemWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (emoji != null && emoji!.startsWith('assets/')) {
+      return Image.asset(emoji!, fit: BoxFit.contain);
+    }
     return CustomPaint(
       painter: CustomGemPainter(gemType: gemType, emoji: emoji),
     );

@@ -254,7 +254,7 @@ class GameViewModel extends ChangeNotifier {
               id: '${DateTime.now().microsecondsSinceEpoch}_${r}_${c}_${_random.nextInt(1000)}',
               row: r,
               col: c,
-              emoji: progressRepository.cachedProgress.crateEmoji,
+              emoji: progressRepository.cachedProgress.activeCrate,
               type: TileType.crate,
               crateHealth: 2,
             ),
@@ -740,7 +740,7 @@ class GameViewModel extends ChangeNotifier {
           return tile.copyWith(
             type: type,
             emoji: type == TileType.colorBomb
-                ? progressRepository.cachedProgress.colorBombEmoji
+                ? progressRepository.cachedProgress.activeColorBomb
                 : tile.emoji,
           );
         }
